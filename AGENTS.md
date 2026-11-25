@@ -35,11 +35,14 @@ AI 训练一等模块:从产品仓库(`PhotoViewer/Core`)提取 DINOv3 特征 + 
 | [train/fgaesq_score.py](train/fgaesq_score.py) / [train/fgaesq_pair_eval.py](train/fgaesq_pair_eval.py) | FGAesQ（相似序列细粒度美学）零样本：只导入仓外官方推理代码，逐图模式按指纹定种子多次抽样取均值写 `scores.npz`（交 `zero_shot_eval.py`）；成对差分模式在被评对上逐对前向，并统一报团内/1–3★/余弦分带/golden 星差与相对单图头的配对差（已判弱信号、无增量）。 |
 | [train/crop_composition.py](train/crop_composition.py) | 自建构图评价器：FGAesthetics 裁剪子集人工取景偏好训练（保持宽高比 + 细节均衡输入的冻结 DINOv3-S 关系图/内容投影 + 小卷积，成对 logit 加 β·log 面积比吸收外延），裁剪 test 正对照后零样本迁移到本库 train 事件，含焦段分组诊断（已判死）。 |
 | [train/framing_perturbation.py](train/framing_perturbation.py) | 用户照片的尺度不变取景扰动自监督：≥2★（对照：不看星）锚点生成同裁剪比例的轻/平移/倾斜视图，复用 `crop_composition.py` 的描述、评价器与诊断，事件三折训练后在留出事件做正对照与零样本迁移（已判死）。 |
+| [train/extract_native_foundation.py](train/extract_native_foundation.py) | 原生宽高比（长边 576，16 整数倍，如 `24×36`/`36×24`）DINOv3-S fp32 分块提取 + 竖拍朝向修正姿态（`frame_roll`）+ OpenCV LSD 长直线水平/垂直对称透视几何缓存构建（迭代 1–3 共用）。 |
+| [train/iter1_tech_factor.py](train/iter1_tech_factor.py) | 迭代 1：`display-plane-v3` 原图 CV `[7,32,32]` 刚体运动/逐格锐度复现、同段相似对物理成因分层审计，以及窄维语义焦点 × 对齐 CV 四臂三折留出验证（证实空间语义对位显著胜置换与全局统计，同时证伪用 `0v+` 单训独立技术头与无界平局惩罚）。 |
 | [STATUS.md](STATUS.md) | 当前状态真源(每次会话末重写,不追加):当前位置 / 候选数字 / 下一步 / 等待用户项 / 已冻结参数。开工先读。 |
 
 ## 构建 / 运行入口
 
 - **技术侧缓存**：`dotnet run --project DatasetBuilder -- --dump-technical <sources.json> --output <缓存目录> --concurrency 4 [--renders] [--patches --model-file <onnx>] [--preview-long-edge N] [--no-cv]`。JSON 为 `[{"Fingerprint":"...","Path":"..."}]`；输出在仓外，身份固定、版本漂移必须换目录。无 UI dispatcher、不写库；patch 提取后显式释放 ONNX 会话。
+- **原生画幅与原图物理底座（迭代 1+）**：先用 `--dump-technical`（`--concurrency 8`）导出 `D:/PhotoDB/dataset/cv-display-plane-v3-train-20261125`，再在 IQA 环境跑 `PYTHONUTF8=1 ../Tools/.venv-iqa/Scripts/python.exe train/extract_native_foundation.py --workers 6 --batch 48 --out D:/PhotoDB/dataset/native-foundation-v1-train-20261125`（约 9 分钟，8.6GB fp16）与 `train/iter1_tech_factor.py --out train/out/iter1_tech_factor_20261125`。
 - **技术输入核验**：`../Tools/.venv/Scripts/python.exe audit/technical_input_audit.py --cache ... --sources ... --out ...` 要求缓存包含 patch/PNG，检验共享渲染、CLS、旧 CV/patch 差异与采样几何；完整 schema/身份契约 → data/README。
 - **修复 patch 网格缓存**：`PYTHONUTF8=1 ../Tools/.venv-iqa/Scripts/python.exe train/cache_patch_tokens.py --model-dir <ModelScope dinov3-vits16 目录> --output D:/PhotoDB/dataset/patches-display-plane-v3-dinov3s-<日期>`（IQA 环境已带 threadpoolctl 并复用 GPU torch；GPU 环境缺 threadpoolctl）。必须 fp32 前向：bf16 autocast 与产品 ONNX 逐 token 最低 cos 0.98，过不了闸。现有 train+val 缓存与布局 → data/README。
 - **同场景定位/比较器复现**：`audit/within_scene_audit.py --out audit/out/<目录>`（主 venv）；`train/scene_comparator.py --patches <patch 缓存> --out train/out/<目录> [--open-val] [--steps N]`（IQA 环境，常驻显存约 9GB）。单图基线复现依赖 `threadpool_limits(2)`，BLAS 线程数不同会让 L-BFGS 舍入偏离正式臂而被复现闸拦下。
