@@ -1,29 +1,29 @@
 # STATUS — 自动选片训练当前进度
 
-> 最近更新：2026-11-25（回归自训构图路线后，在 `v2 train` 14 事件三折 OOF 上闭环跑完迭代 1 → 2A → 2B → 3；`val/test` 保持未开，待用户确认后冻结新候选评 `val`）。本文每会话末重写；数字真源 → [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §5，仪表盘为既有冻结 val 快照。
+> 最近更新：2026-11-26（完成迭代 3 冻结架构在 `v2 val` 四事件上的单次正式里程碑核验：`AP≥1` 缺口闭合大涨 `+67%`、四档平均召回显著提升且 3/4 事件与照片加权 `AP≥3` 超越基线，但因秋叶特写单事件耦合未过四事件等权 `AP≥3` 升级闸，主锚维持 `baseline_joint`，转回 `train` 推进迭代 4 解耦）。数字真源 → [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §5。
 > 用户亲笔真源 → [docs/HUMAN.md](docs/HUMAN.md)；目标 → [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) §3/§4；方法论 → [docs/METHODOLOGY.md](docs/METHODOLOGY.md)；证据与登记 → [EXECUTION-LOG.md](EXECUTION-LOG.md)。
 
 ## 距目标（≥3★ 选出与 0–3★ 准确打分）
 
-下表为既有冻结 `v2 val` 四事件基线快照（本轮迭代 1–3 严格守在 `train` 14 事件 OOF，尚未触碰 `val`；四档 = 0／1／2／≥3）。
+只评 `v2 val` 四事件（5437 张，冻结参数单次评测），旧星为代理真值；四档 = 0／1／2／≥3（`AP≥1` 随机 `0.4451`）。
 
-| 方法（val 既有冻结快照） | AP≥3 | AP 缺口闭合 | 四档平均召回 |
-|---|---:|---:|---:|
-| 随机 / 均匀随机四档 | 0.1122 | 0 | 0.2500 |
-| 完美排序 / 分档上限 | 1.0000 | 1.0000 | 1.0000 |
-| 名次和直排（固定排序基线） | 0.1638 | 0.0581 | — |
-| 联合视觉头：事件内类别等权 | 0.1660 | 0.0605 | 0.2900 |
+| 方法（val 四事件冻结评测） | AP≥3 宏均 (照片加权) | AP≥3 闭合 | AP≥1 (闭合) | 四档平均召回 |
+|---|---:|---:|---:|---:|
+| 随机 / 均匀随机四档 | 0.1122 (0.1122) | 0 | 0.4451 (0) | 0.2500 |
+| 完美排序 / 分档上限 | 1.0000 (1.0000) | 1.0000 | 1.0000 (1.0000) | 1.0000 |
+| 名次和直排（固定排序基线） | 0.1638 (0.1667) | 0.0581 | 0.4980 (0.0954) | — |
+| **联合视觉头：事件内类别等权（现行 AP≥3 主锚）** | **0.1660** (0.1629) | **0.0605** | 0.4902 (0.0812) | 0.2900 |
+| 迭代 3 冻结：`explain_away_clean_global`（脱窗单图） | 0.1644 (**0.1682**) | 0.0588 | 0.5148 (0.1256) | **0.3039** |
+| 迭代 3 冻结：`explain_away_clean_prog_tourney10`（套赛制） | 0.1625 (0.1681) | 0.0566 | **0.5202 (0.1353)** | 0.2931 |
 
-- **本轮迭代 1–3 核心实测突破（仅 `v2 train` 14 事件三折 OOF，完整数字与置信区间 → [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §5.1.5–§5.1.6）**：
-  1. **迭代 1（空间焦点×原图物理）**：全量对齐 `display-plane-v3` 原图 `[7,32,32]` CV、原生 `24×36`/`36×24` DINOv3-S 分块、竖拍朝向修正 `frame_roll` 与扣除建筑对称内倾的 LSD 直线几何；窄维角色焦点对位 CV 首次在跨事件 `golden` 大星差上显著胜空间打乱与全局统计，并证伪了用 `0v+` 单训独立技术头与无界平局压缩惩罚。
-  2. **迭代 2A → 2B（自训构图模型跑通纯空间置换正检验）**：定量锁定 2A 离散 24 节点图失败的两大病根（近重切块阶跃抖动 + 5.2 万参数查表背题），改用无监督 `K=16` 通用原型连续软归属空间矩 + 对位 CV/直线姿态 + 左右镜像严格不变低容量打分器（`SoftSlotCompNet`），近重相关性达 `0.99`、跨种子相关 `0.95+`，在绑定 `(patch, CV)` 同步打乱的最严苛对照下首次在同段 `1–3★` 审美对与滑窗重构图对上统计显著胜出。
-  3. **迭代 3（嵌套样本外融合 + 可微 `[-10,+10]` 渐进锦标赛双标尺验证）**：消除内层样本内选权膨胀并剔除有害的原始 384 维 `native_cls` 后，纯单图融合 `clean_self_fused` 与套可微三轮存活锦标赛训练的 `explain_away_clean` 在整场 `AP≥3`、`AP≥1`/`AP≥2`、四档召回、同段 `1–3★` 审美对及 `golden` 盲评上全面显著超越单图基线（`AP≥3` 缺口闭合率相对提升 `+23%` 至 `+30%`）；同时以数据证清同一模型下**套锦标赛算子更合原星与段覆盖均衡，脱窗单图分在破窗同屏 `abs_pairs`/`golden`/`1–3★` 上反超**。
+- **`v2 val` 里程碑核验核心结论（严守纪律：不据 `val` 调参，详见 [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §2.1 / §5.1.7）**：
+  1. **真正跨事件稳健泛化的部分（4/4 事件全正）**：`0→1★` 基础筛片 `AP≥1` 提升 `+3.00pt`（闭合率相对大涨 `+67%`，纯软槽单模型独立击败 `baseline_joint` 与 `rank_sum`）；四档平均召回提升 `+0.0139 [+0.0061, +0.0208]`；同段 `cos≥0.88` 全体跨档对提升 `+2.57pt`；`ProgTourney10` 将段间题材方差压至 `9.35%`。
+  2. **未过等权 `AP≥3` 升级闸的精确病根**：新模型在西湖北外滩、厦门、祥睦桥（共占 `val` 张数 `87.1%`）及照片加权 `AP≥3`、`@12.5%` 预算纯度/召回、精修 `RetAP` 上全部上升，唯独在满屏浅景深黄叶特写的 `清吟银杏` 回落 `-2.98pt`。单分支拆解证实：把 `0→1★` 学到的“全图高锐度、少贴边截断、有天际线”混为单一标量线性注入 `≥3★` 头，在开阔海岸城市（厦门单模型 `1–3★` 达 `0.621`）大涨，却误扣了合规的浅景深贴边特写好片。
 
-## 下一步
+## 下一步（回 `v2 train` 14 事件 OOF 攻关迭代 4，期间不再触碰 `val/test`）
 
-1. **审阅与确认**：请用户审阅迭代 1–3 实测结论与双标尺机制（详见 [docs/analysis-story.md](docs/analysis-story.md) §20.3–§20.5 与 [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §5.1.6）。
-2. **可选开启 `v2 val` 一次性检验**：若确认冻结当前最优自训架构（`clean_self_fused` 与 `explain_away_clean` 全局/渐进锦标赛双读出），则为 `val` 4 事件（5437 张）提取对齐原图 CV 与原生画幅底座，在参数 100% 冻结（全 `train` 14 事件拟合）下执行单次正式 `val` 评估并刷新顶部仪表盘。
-3. **后续可深挖增量**：在已跑通的连续语义槽+镜像对称框架上，进一步引入显式局部小运动体（路人/车辆面部或肢体遮挡）细粒度特征或轻量端到端骨干高层微调。
+1. **非对称技术与边缘门控解耦（修补特写误杀与 `golden` 星差≥3）**：禁止将 `0→1★` 清晰/平直/边缘干净度特征对称线性加进 `≥3★` 头，改为只对 `0→1★` 向下扣分的单调软门控，释放浅景深特写与古街小品的高星空间。
+2. **题材条件化 `1–3★` 构图 + 同机位跨帧变化焦点（Change-Map）自训**：纯 `1–3★` 审美头仅在过底线照片间按题材角色（开阔风光 vs 近景特写/人文）条件化学习构图，并对同段高相似连拍引入逐块差值图 `1 − cos(U_A, U_B)` 学习路人/车辆等随机运动物体的避让取舍。
 
 ## 工程注意
 
@@ -32,13 +32,12 @@
 
 ## 等待用户项
 
-- 确认是否提交迭代 2–3 代码与文档，以及是否授权按冻结参数开启 `v2 val`（4 事件）评估。远期全局精品池/跨组题仍冻结。
+- 确认本次 `v2 val` 里程碑核验记录提交，以及是否按上述解耦方案进入 `train` 迭代 4。远期全局精品池/跨组题仍冻结。
 
 ## 产物与仓库状态
 
-- 仓外底座：`D:/PhotoDB/dataset/cv-display-plane-v3-train-20261125`、`native-foundation-v1-train-20261125`、`partition-graphs-v1-train-20261125`；实验输出：`train/out/iter1_tech_factor_20261125/`、`iter2_partition_comp_20261125/`、`iter2b_soft_slot_comp_20261125/`、`iter3_tournament_and_fusion_20261125/`。
-- HUMAN、冻结 reviews、数据库、原片、标签与 `val/test` 未写入。
+- 仓外 `train` + `val` 原图 CV/预览与原生画幅底座均已就绪并过哈希闸（见 [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §8）；`val` 正式评测输出位于 `train/out/val_eval_20261126/`。`test`、HUMAN、冻结 reviews、数据库与原片未触碰。
 
 ## 新会话起点
 
-按 AGENTS 阅读纪律：本页 → [docs/HUMAN.md](docs/HUMAN.md) 全文 → [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) §3–§6 → [docs/METHODOLOGY.md](docs/METHODOLOGY.md) → [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §5.1.5–§5.1.6/§6 → [docs/SUPERVISION.md](docs/SUPERVISION.md) §0.2 #35/#36 → [docs/analysis-story.md](docs/analysis-story.md) §20 → [EXECUTION-LOG.md](EXECUTION-LOG.md) `2026-11-25` 各条。
+按 AGENTS 阅读纪律：本页 → [docs/HUMAN.md](docs/HUMAN.md) 全文 → [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) §3–§6 → [docs/METHODOLOGY.md](docs/METHODOLOGY.md) → [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §5.1.5–§5.1.7/§6 → [docs/SUPERVISION.md](docs/SUPERVISION.md) §0.2 #35/#36 → [docs/analysis-story.md](docs/analysis-story.md) §20 → [EXECUTION-LOG.md](EXECUTION-LOG.md) `2026-11-26` 条目。

@@ -40,6 +40,7 @@ AI 训练一等模块:从产品仓库(`PhotoViewer/Core`)提取 DINOv3 特征 + 
 | [train/build_partition_graphs.py](train/build_partition_graphs.py) / [train/iter2_partition_comp.py](train/iter2_partition_comp.py) | 迭代 2A：原生网格局部反差小岛 + SLIC 24 节点分区图构建与 5.2 万参数边偏置关系图网五臂三折消融（证实 100% 同段训练压降段间方差与跨场大差异协同，同时定量证伪离散切块近重抖动与高维查表背题）。 |
 | [train/iter2b_soft_slot_comp.py](train/iter2b_soft_slot_comp.py) | 迭代 2B：无监督 `K=16` 通用视觉原型上的连续软归属空间构图矩 + 对位区域 CV/姿态直线几何 + 左右镜像严格不变低容量打分器（`~3.2k` 残差网 / `188` 维线性头），五臂三折留出首次通过纯空间构图置换正检验。 |
 | [train/iter3_tournament_and_fusion.py](train/iter3_tournament_and_fusion.py) | 迭代 3：外层三折内嵌套两半事件互评（消除样本内选权膨胀）融合自训构图+物理通道，联立可微三轮 `[-10,+10]` 累积存活渐进锦标赛观测算子（`ProgTourney10` / `ExplainAway`），在原事件星级标尺与三把破窗同屏/盲评标尺上做 2×2 受控归因（支持 `--branch-cache` 秒级复跑）。 |
+| [train/eval_iter3_val.py](train/eval_iter3_val.py) | 迭代 3 冻结参数在 `v2 val` 四事件（5437 张）上的单次正式里程碑核验入口：启动前强校验 `baseline_joint` 复现闸，全参数 100% 由 14 个 `train` 事件决定，按 `photo-rating-v2-20261014` 输出全套排序/四档/预算与单分支诊断，严禁触碰 `test`。 |
 | [STATUS.md](STATUS.md) | 当前状态真源(每次会话末重写,不追加):当前位置 / 候选数字 / 下一步 / 等待用户项 / 已冻结参数。开工先读。 |
 
 ## 构建 / 运行入口
