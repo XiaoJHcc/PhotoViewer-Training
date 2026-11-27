@@ -42,6 +42,8 @@ AI 训练一等模块:从产品仓库(`PhotoViewer/Core`)提取 DINOv3 特征 + 
 | [train/iter3_tournament_and_fusion.py](train/iter3_tournament_and_fusion.py) | 迭代 3：外层三折内嵌套两半事件互评（消除样本内选权膨胀）融合自训构图+物理通道，联立可微三轮 `[-10,+10]` 累积存活渐进锦标赛观测算子（`ProgTourney10` / `ExplainAway`），在原事件星级标尺与三把破窗同屏/盲评标尺上做 2×2 受控归因（支持 `--branch-cache` 秒级复跑）。 |
 | [train/eval_iter3_val.py](train/eval_iter3_val.py) | 迭代 3 冻结参数在 `v2 val` 四事件（5437 张）上的单次正式里程碑核验入口：启动前强校验 `baseline_joint` 复现闸，全参数 100% 由 14 个 `train` 事件决定，按 `photo-rating-v2-20261014` 输出全套排序/四档/预算与单分支诊断，严禁触碰 `test`。 |
 | [train/iter4_decoupled_and_burst.py](train/iter4_decoupled_and_burst.py) / [train/iter4_bokeh_deconfound.py](train/iter4_bokeh_deconfound.py) | 迭代 4 / 4.1：仅 `v2 train` 14 事件嵌套互评下的 `198` 维散景/合焦边缘截断 3 题材软门控构图网（`slot_v2_bal` / `slot_aes`）、无序同段 `5×5` 容差跨帧瞬态动体图（`Transient Change-Map`）与序贯延续比软铰链否决受控消融（根治浅景深特写盲区 `+17.3pt`、推高 `golden` 至 `0.644–0.652`，并定量封板冻结软槽统计表示的整场 `AP≥3` 天花板）。 |
+| [train/iter4_2_burst_tiebreak.py](train/iter4_2_burst_tiebreak.py) | 迭代 4.2：同事件同段同原生网格 `cos≥0.96/0.97/0.98` 真固定机位近重簇内的保簇分布置换（`burst_perm`）与零均值累计 logit 残差（`burst_zeromean`）嵌套样本外检验（消除跨团折损但无净泛化增益，已判死封存）。 |
+| [train/extract_native_mid_cache.py](train/extract_native_mid_cache.py) / [train/iter5_backbone_lora.py](train/iter5_backbone_lora.py) | 迭代 5：原生画幅 `576px` 双镜像冻结前段（`embeddings+layer[0..8]`）模长分离高保真缓存（逐 token 余弦 `0.9999998`）+ 最后 3 层 `r=4` 镜像对位骨干微调三折嵌套互评（证实零景点泄漏下 14 事件微调仍无超冻结增益且伤 `golden`，已判死封存）。 |
 | [STATUS.md](STATUS.md) | 当前状态真源(每次会话末重写,不追加):当前位置 / 候选数字 / 下一步 / 等待用户项 / 已冻结参数。开工先读。 |
 
 ## 构建 / 运行入口
