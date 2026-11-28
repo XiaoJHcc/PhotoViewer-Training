@@ -48,7 +48,8 @@ AI 训练一等模块:从产品仓库(`PhotoViewer/Core`)提取 DINOv3 特征 + 
 | [train/extract_native_clip_mv.py](train/extract_native_clip_mv.py) / [train/iter6b_native_clip.py](train/iter6b_native_clip.py) | 迭代 6B：保画幅三视野+等比补边镜像对称 `CLIP-L/14` 特征缓存构建与 100% 同段光影氛围分支 `clip_seg_aes` 三折互评（`Golden` 盲评显著 `+6.46pt`）。 |
 | [train/extract_native_vitl_foundation.py](train/extract_native_vitl_foundation.py) / [train/iter6c_vitl_soft_slot.py](train/iter6c_vitl_soft_slot.py) | 迭代 6C：单进程非映射流式 `300M` `DINOv3-L/16` 原生分块提取与 `198` 维软槽+空间焦点物理网三折互评（空间置换正检验失败，证伪深骨干末层同质化分块用于软槽构图）。 |
 | [train/iter6d_lpft_lora.py](train/iter6d_lpft_lora.py) | 迭代 6D：先足额训满并冻结 `873` 参数景深软槽头、再短步微调 `DINOv3-S` 最后两层 `r=4` LoRA 的纯净两阶段 LP-FT 终裁（消除特征扭曲但净增益严格为零，彻底封存 14 事件骨干微调）。 |
-| [train/iter6_combined_audit.py](train/iter6_combined_audit.py) | 迭代 6 收官审计：消费已存样本外分支缓存做零重训正交组合三折互评与预登记 `0.235` 开 `val` 闸门自动核验（确立 `c1_origjoint_segaes` 为 14 事件收官形态）。 |
+| [train/iter6_combined_audit.py](train/iter6_combined_audit.py) | 迭代 6 收官审计：消费已存样本外分支缓存做零重训正交组合三折互评与预登记 `0.235` 开 `val` 闸门自动核验（确立 `c1_origjoint_segaes` 为迭代 6 最优正交组合）。 |
+| [train/extract_native_siglip2.py](train/extract_native_siglip2.py) / [train/iter7_siglip2_naflex.py](train/iter7_siglip2_naflex.py) | 迭代 7：原生保画幅双分辨率镜像对称 `SigLIP 2 So400M NaFlex`（`256` / `864` 格 `384×576`）提取与双图文底座合流三折嵌套互评（全面提振五个余弦分带并确立 `i7_hybrid_vl_segaes` 为 14 事件阶段终版架构）。 |
 | [STATUS.md](STATUS.md) | 当前状态真源(每次会话末重写,不追加):当前位置 / 候选数字 / 下一步 / 等待用户项 / 已冻结参数。开工先读。 |
 
 ## 构建 / 运行入口
