@@ -72,7 +72,7 @@
 
 Python 探针([../probes/](../probes/))只通过上述表结构契约读取数据,不依赖任何 C# 代码;只要表名/列名/版本化规则不破坏性变更,探针脚本不需要跟着改。
 
-## 修复技术侧缓存（2026-10-14）
+## 修复技术侧缓存
 
 `DatasetBuilder --dump-technical` 的独立输出位于仓外 `D:/PhotoDB/dataset/technical-display-plane-v3-*`，不修改上述 SQLite schema 或存量数据。来源为固定 `Fingerprint/Path` JSON；共享算法仍来自产品 Core，训练侧不复刻 CV/DINO。
 
@@ -80,11 +80,11 @@ Python 探针([../probes/](../probes/))只通过上述表结构契约读取数�
 - `<fingerprint>.cv.bin`：小端 float32 `[7,32,32]`、scalar-major；可选 `.patch.bin` 为 `[1024,384]` token-major，`.cls.bin` 为归一化 CLS，`.png` 为共享 `RenderInputImage` 产物。
 - `<fingerprint>.json`：实际显示朝向宽高、原片路径与 SHA256、每项输出 SHA256；缺失读数保持 NaN。原片指纹通过产品 PhotoFingerprint 重算核验，哈希在提取前后复核；输出完成后才落单图记录。
 - `complete.json`：请求/完成数量与 identity SHA256，只有全部请求成功才写入；输入或输出漂移直接报错，不静默使用残缺缓存。
-- 布局不等于严格坐标重合：CV 格中心为 `(index+0.5)/32`，DINO 518 输入的 patch 中心为 `(index+0.5)*16/518`，patch 只覆盖前512像素。做像素级融合前须明确这一几何差异；本轮聚合探针不使用旧 patch。
+- 布局不等于严格坐标重合：CV 格中心为 `(index+0.5)/32`，DINO 518 输入的 patch 中心为 `(index+0.5)*16/518`，patch 只覆盖前512像素。做像素级融合前须明确这一几何差异。
 
-核验入口与职责见 [../AGENTS.md](../AGENTS.md)；实测差异及效力边界见 [../docs/KNOWLEDGE.md](../docs/KNOWLEDGE.md) §4。
+核验入口与职责见 [../AGENTS.md](../AGENTS.md)；实测差异及效力边界见 [../docs/KNOWLEDGE.md](../docs/KNOWLEDGE.md) §3。
 
-## 修复 patch 网格缓存（2026-11-11）
+## 修复 patch 网格缓存
 
 `train/cache_patch_tokens.py` 的仓外输出 `D:/PhotoDB/dataset/patches-display-plane-v3-dinov3s-*`，只消费 `render518-display-plane-v3` 修复 PNG，不修改数据集库。现有目录覆盖 v2 train+val 18331 张，test 未提取。
 
@@ -94,9 +94,18 @@ Python 探针([../probes/](../probes/))只通过上述表结构契约读取数�
 - `progress.json`：逐图渲染 SHA256，提取时逐一对照修复特征清单；`complete.json`：全覆盖后的 patch 文件 SHA256，消费方须校验后再用。
 - 几何口径同上节：patch 只覆盖 518 输入的前 512 像素。
 
-## 保持宽高比预览缓存（2026-11-11）
+## 保持宽高比预览缓存
 
 `--dump-technical ... --preview-long-edge N [--no-cv]` 的仓外输出 `D:/PhotoDB/dataset/preview1024-display-plane-v3-train-20261111`（v2 train 12894 张，长边 1024，约 18GB）。像素路径 = 修复 `PhotoDecode`（显示朝向）→ 产品 `ColorEngine.ToSrgb8` → `SkiaImageCodec.ScaleToLongEdge`（不放大、不裁切）→ PNG。
 - `identity.json`：`preview_long_edge` 与 `cv_spec`（`--no-cv` 时为 null）入身份，其余同技术侧缓存；来源清单不同必须换目录。
 - `<fingerprint>.preview.png` 与单图记录中的 `preview_sha256`；`--no-cv` 时不写 `.cv.bin`，`cv_sha256` 为 null。
 - 用途：需要正确宽高比的外部模型（如零样本美学/画质）；不得替代 518 方形 DINO 输入。
+
+## 原生画幅特征缓存契约
+
+三条原生画幅底座均由固定 `Fingerprint/Path` 清单驱动、输出在仓外，均带 `identity.json` / `fingerprints.json` / `complete.json` 哈希完成闸：身份不符拒绝续跑，数组行序与 `fingerprints.json` 绑定，只有全部请求成功才写 `complete.json`，消费方须先校验再读数组。
+
+- `native-foundation-v1-*`（`train/extract_native_foundation.py`）：原生 `24×36`/`36×24` 宽高比（长边 576、16 整数倍）DINOv3-S fp32 分块 + 姿态与直线几何——`frame_roll` 已把竖拍陀螺仪横滚绕 `±90°` 折算到画幅朝向，`h_tilt` 为水平倾角，`v_asym_lean` 已扣除左右半幅对称透视内倾。目录 `-train-20261125`（12,894 张）与 `-val-20261126`（5,437 张）。
+- `native-clip-vitl14-v1-*`（`train/extract_native_clip_mv.py`）：保画幅三视野 + 等比补边，整图与镜像两路 `CLIP-L/14`；目录 `-train-20261127`（12,894 张）。
+- `native-siglip2-so400m-v1-*`（`train/extract_native_siglip2.py`）：原生 `384×576` 双分辨率（`256` 格与 `864` 格）镜像对称 `SigLIP 2 So400M NaFlex`；目录 `-train-20261128`（12,894 张），权重在 `D:/PhotoDB/dataset/models/siglip2-so400m-patch16-naflex`。
+- 三者的 `identity.json` 记录解码版本、模型/权重、网格与分辨率、来源清单 SHA256、代码 SHA256；分辨率或清单变化必须换目录。配套的 `native-mid-l8-v1-train-20261127`（前段 8 层双镜像隐状态）与 `patches-display-plane-v3-dinov3s-*`（518 patch 网格）沿用同一套身份/哈希闸。

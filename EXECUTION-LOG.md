@@ -1556,3 +1556,13 @@
 - **预登记开 `val` 硬门槛自动判定与阶段终版收官**：
   - `i7_hybrid_vl_segaes_dec_prog10` 已通过相对 `iter3`（CI 下界 `+0.0013 > 0`）、相对 `iter4.1`（CI 下界 `+0.0046 > 0`）、浅景深不退步（`0.6794 ≥ 0.6212`）与 `Golden` 不退步（`0.6265 ≥ 0.6173`）全部四项统计与切片检验，唯主指标 `0.234730` 距预登记硬阈值 `0.2350` 仅差 `0.00027`（`0.03pt`），自动判定 `pass_all = false`。严格恪守预登记纪律，**不开启 `v2 val`**，将干净的 `val` 留给未来新事件扩充后的正式里程碑。
   - 至此，迭代 1–7 全部可迁移设计与 14 事件样本量边界已完成闭环验证，确立 `i7_hybrid_vl_segaes` 为 14 训练事件阶段性终版架构，并同步完成 `analysis-story.md` 第 20 章重构收官。
+
+
+### 2026-12-01 · 全仓文档体系去噪重构与第二卷论文式主叙事落盘
+
+- **动机**：消除活跃文档中累积的历史弯路试错、早期损坏输入（`render518`）探针、盲目池化/外部裁剪教材折腾与补丁式修订语态，大幅压缩活跃上下文开销，使新会话与人读视角聚焦于从 `HUMAN.md` 推导的正路径机理、现行自训架构、真实选片可用性与阶段性边界。
+- **核心变更**：
+  1. **分离归档**：新建 `docs/archive/historical-trials.md` 完整承接早期损坏输入期、修复后池化/布局/外部教材弯路、迭代 1–7 受控负向消融及全部 51 条历史墓碑与 20 条早期口径修正；`docs/analysis-story.md`（第一卷）顶部加注归档冻结提示，保留原文链接不断。
+  2. **活跃文档原地提纯**：重写 `AGENTS.md`、`STATUS.md`、`docs/DOCUMENTATION.md`、`docs/REQUIREMENTS.md`、`docs/METHODOLOGY.md`、`docs/SUPERVISION.md`、`docs/KNOWLEDGE.md`，并更新 `data/README.md` 补齐三条原生画幅缓存契约；`docs/HUMAN.md`、`docs/reviews/`、`plans/`、`data/BATCHES.md` 保持未动。
+  3. **第二卷人读论文主叙事与中文配图**：新增 `audit/plot_paper_v2_figures.py` 生成 3 张高清中文配图（`docs/figures/paper_v2_{data_and_tournament,architecture_progression,usability_and_bottleneck}.png`），撰写类论文风格的 `docs/analysis-story-v2.md`，同步呈现原始留出统计与单场 500 张外拍的真实可用性账单及瓶颈解剖。
+- **验收与独立审查**：经独立 5 轴核查（数字源头、`HUMAN` 规范保真、归档零丢失、跨文档互链、图谱与语法）修正全部 P0/P1/P2 细节（含 `P(≥3★)` 正向保留与 `E[y]` 垫底淘汰排序键区隔、`i7_dec`/`i7_orig` 归属、`abs_set` 与完整 M2 样本口径、`+42.3%` 精确闭合增幅、`v2 val` 参照表与 `sim088_all`/`retouched_ap` 归属及随机基准、EXIF/孤立照/硬件运维坑位保真等）；全部数值对照 `train/out/iter7_siglip2_naflex_20261128/{report.json,oof_iter7_probs.npz}` 与 `train/out/val_eval_20261126/result.json` 逐项核验无误；3 张重绘 PNG 视觉审阅零乱码零重叠；全仓 `.md` 统一 Windows `CRLF`、`.py` 统一 `LF`，全部内部相对链接校验通过。
