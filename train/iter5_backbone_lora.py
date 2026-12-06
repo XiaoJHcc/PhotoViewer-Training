@@ -36,6 +36,8 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CACHE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import binary_ranking, digest, write_json
 from golden_label_check import pair_rows, read_groups
@@ -922,22 +924,22 @@ def exp_of(probs4: np.ndarray) -> np.ndarray:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mid", type=Path, default=Path("D:/PhotoDB/dataset/native-mid-l8-v1-train-20261127"))
+    parser.add_argument("--mid", type=Path, default=CACHE_ROOT / "native-mid-l8-v1-train-20261127")
     parser.add_argument(
-        "--foundation", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
+        "--foundation", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125"
     )
     parser.add_argument(
-        "--packed-cv", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/packed_cv_train.npz"
+        "--packed-cv", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/packed_cv_train.npz"
     )
     parser.add_argument(
         "--iter3-branch-cache",
         type=Path,
-        default=ROOT / "train/out/iter3_tournament_and_fusion_20261125/branch_cache.npz",
+        default=TRAIN_PIPELINE_ROOT / "iter3_tournament_and_fusion_20261125/branch_cache.npz",
     )
-    parser.add_argument("--iter4-dir", type=Path, default=ROOT / "train/out/iter4_1_bokeh_deconfound_20261126")
+    parser.add_argument("--iter4-dir", type=Path, default=TRAIN_PIPELINE_ROOT / "iter4_1_bokeh_deconfound_20261126")
     parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--batch-pairs", type=int, default=48)
     parser.add_argument("--steps", type=int, default=450)
     parser.add_argument("--smoke", type=int, default=0, help="只跑指定步数的冒烟计时并退出（0 表示正式全量）")
@@ -976,11 +978,11 @@ def main() -> int:
 
     # ---- v2 train 14 事件元数据（严禁触碰 val/test）
     inputs = SimpleNamespace(
-        photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
+        photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
         split_json=ROOT / "data/split-v2-20260924.json",
-        features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv",
+        features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv",
     )
     metadata, fps_all, features, _ = rb.load_inputs(inputs)
     tiers_all = np.array([min(int(metadata[fp]["rating_raw"]), 3) for fp in fps_all])
@@ -1072,7 +1074,7 @@ def main() -> int:
     times_tr = np.array([times_map[fp] for fp in train_fps], dtype=np.float64)
     win_l, win_r, _ = build_within_segment_window_pairs(seg_tr, times_tr, dino_tr, tiers_tr, window_radius=10)
 
-    conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(args.db).as_posix()}?mode=ro", uri=True)
     ret_map = dict(conn.execute("SELECT fingerprint, COALESCE(is_retouched, 0) FROM photos").fetchall())
     conn.close()
     retouched_tr = np.array([int(ret_map.get(fp, 0)) for fp in train_fps], dtype=np.int32)
@@ -1268,7 +1270,7 @@ def main() -> int:
     win_ev = event_tr[win_pos]
 
     abs_pairs_tr = load_train_abs_pairs(
-        ROOT / "audit/out/abs_pairs_v2_sessions_20260924/pairs_train.csv", pos_of_fp
+        AUDIT_PIPELINE_ROOT / "abs_pairs_v2_sessions_20260924/pairs_train.csv", pos_of_fp
     )
     retouched_events = [ev for ev in train_events if np.any(retouched_tr[event_tr == ev] == 1)]
 

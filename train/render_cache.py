@@ -6,8 +6,8 @@ BILINEAR 缩放）经 CLS 一致性闸门证伪——与 C# 入库管线产出�
 仅 0.90（重采样/解码实现差异，BILINEAR/BICUBIC/LANCZOS/BOX 均无法弥合）。
 **渲染缓存的正路是 DatasetBuilder `--dump-render`**（与 DINO 预处理同一
 LoadBitmap + RenderInputBitmap 路径，PNG 无损落盘 <fingerprint>.png）：
-    dotnet run --project Training/DatasetBuilder -- --manifest D:/PhotoDB/dataset/manifest.2026-07-19.json --dump-render D:/PhotoDB/dataset/render518
-    dotnet run --project Training/DatasetBuilder -- D:/PhotoDB/20240212 --dump-render D:/PhotoDB/dataset/render518
+    dotnet run --project Training/DatasetBuilder -- --manifest CONFIG_ROOT/manifest.2026-07-19.json --dump-render CACHE_ROOT/render518
+    dotnet run --project Training/DatasetBuilder -- SOURCE_ROOT/20240212 --dump-render CACHE_ROOT/render518
 
 本脚本保留两个职能：
 1. 正确性闸门（--gate N）：随机抽 N 张缓存 PNG，用冻结 ViT-S(torch, ModelScope 缓存)
@@ -15,7 +15,7 @@ LoadBitmap + RenderInputBitmap 路径，PNG 无损落盘 <fingerprint>.png）：
    训练像素与入库特征同分布。
 2. 路径解析验证（--resolve-only）：fingerprint → 代表件绝对路径的命中审计。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv-gpu/Scripts/python.exe Training/train/render_cache.py --gate 50
     PYTHONUTF8=1 Tools/.venv-gpu/Scripts/python.exe Training/train/render_cache.py --resolve-only
 """
@@ -25,11 +25,17 @@ import argparse
 import os
 import sqlite3
 import sys
+from pathlib import Path
 
-DB_DEFAULT = "D:/PhotoDB/dataset/photos_dataset.db"
-MANIFEST_DEFAULT = "D:/PhotoDB/dataset/manifest.2026-07-19.json"
-LEGACY_ROOT = "D:/PhotoDB/20240212"          # event_label IS NULL 的旧批（单文件夹入库）
-OUT_DEFAULT = "D:/PhotoDB/dataset/render518"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import (CACHE_ROOT, CONFIG_ROOT, PHOTOS_DB, SOURCE_ROOT,  # noqa: E402
+                            expand_path, resolve_source_path)
+
+DB_DEFAULT = str(PHOTOS_DB)
+MANIFEST_DEFAULT = str(CONFIG_ROOT / "manifest.2026-07-19.json")
+LEGACY_ROOT = str(SOURCE_ROOT / "20240212")          # event_label IS NULL 的旧批（单文件夹入库）
+OUT_DEFAULT = str(CACHE_ROOT / "render518")
 MODEL_VITS = "dinov3_vits16_f32_518_v1"      # 闸门对照用的 DB 特征（原片路）
 
 # ---------------------------------------------------------------------------
@@ -41,13 +47,14 @@ def load_roots(manifest_path: str) -> dict[str | None, list[str]]:
     m = json.load(open(manifest_path, encoding="utf-8"))
     roots: dict[str | None, list[str]] = {}
     for f in m["folders"]:
-        roots.setdefault(f.get("eventLabel"), []).append(f["path"])
+        roots.setdefault(f.get("eventLabel"), []).append(
+            str(resolve_source_path(expand_path(f["path"]))))
     return roots
 
 
 def resolve_photos(db: str, roots: dict[str | None, list[str]]):
     """fingerprint → 代表件绝对路径（存在性校验）。返回 (ok: dict, missing: list)。"""
-    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
     try:
         rows = conn.execute(
             "SELECT fingerprint, source_rel_path, event_label FROM photos").fetchall()
@@ -85,7 +92,7 @@ def gate(db, out_dir, n, seed=0):
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     model = model.to(dev)
 
-    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
     try:
         ref = {fp: np.frombuffer(b, dtype="<f4") for fp, b in conn.execute(
             "SELECT fingerprint, cls_vector FROM photo_features WHERE model_id=?", (MODEL_VITS,))}

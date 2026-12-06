@@ -529,8 +529,11 @@ internal static class Program
             var loaded = IngestManifest.Load(manifestPath);
             // 清单之外的裸文件夹追加为无标签条目（--dump-accel 补扫旧批等场景）。
             foreach (var f in folders)
-                loaded.Folders.Add(new FolderEntry { Path = f, Recursive = true });
-            return (loaded, concurrency, scanOnly, modelFile, modelIdOverride, noPatch, dumpRender, dumpAccel);
+                loaded.Folders.Add(new FolderEntry { Path = PhotoDbPaths.ResolveSource(f), Recursive = true });
+            return (loaded, concurrency, scanOnly,
+                modelFile == null ? null : PhotoDbPaths.Expand(modelFile), modelIdOverride, noPatch,
+                dumpRender == null ? null : PhotoDbPaths.Expand(dumpRender),
+                dumpAccel == null ? null : PhotoDbPaths.Expand(dumpAccel));
         }
 
         // 快速模式：直接给文件夹 + --db，无标签。--scan-only / --dump-render / --dump-accel 不写库，故不要求 --db。
@@ -545,7 +548,11 @@ internal static class Program
             Enhance = new EnhanceOptions { Enabled = !noEnhance },
             Folders = folders.Select(f => new FolderEntry { Path = f, Recursive = true }).ToList(),
         };
-        return (m, concurrency, scanOnly, modelFile, modelIdOverride, noPatch, dumpRender, dumpAccel);
+        m.ExpandPaths();
+        return (m, concurrency, scanOnly,
+            modelFile == null ? null : PhotoDbPaths.Expand(modelFile), modelIdOverride, noPatch,
+            dumpRender == null ? null : PhotoDbPaths.Expand(dumpRender),
+            dumpAccel == null ? null : PhotoDbPaths.Expand(dumpAccel));
     }
 
     private static void PrintUsage()

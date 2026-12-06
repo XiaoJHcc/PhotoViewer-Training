@@ -20,7 +20,7 @@ v0 特征（patch 主体权重留 v1，先跑通管线拿参照）：
 
 输出（--out）：model.pt · m4_report.md · scores.csv（全库模型分）
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/train/m4_baseline.py
 """
 from __future__ import annotations
@@ -36,12 +36,15 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "probes"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 from feature_probe import CV_SCALAR_COUNT, CV_PLANE_LEN, l2_normalize  # noqa: E402
 
-DB_DEFAULT = "D:/PhotoDB/dataset/photos_dataset.db"
-M3_DIR_DEFAULT = "D:/Git/PhotoViewer/Training/audit/out/m3_pairs"
-ABS_KEY_DEFAULT = "D:/PhotoDB/dataset/abs_set_key.csv"
-ABS_TSV_DEFAULT = "D:/PhotoDB/dataset/abs_set_ratings.tsv"
+DB_DEFAULT = str(PHOTOS_DB)
+M3_DIR_DEFAULT = str(AUDIT_PIPELINE_ROOT / "m3_pairs")
+ABS_KEY_DEFAULT = str(ANNOTATION_ROOT / "abs_set_key.csv")
+ABS_TSV_DEFAULT = str(ANNOTATION_ROOT / "abs_set_ratings.tsv")
 MODEL_ENH = "dinov3_vits16_f32_518_v1+clhe2.0ycc1.0"
 CV_EXIF_DIM = 43                      # CV 35 + EXIF 8；CLS 维按实测（S=384 / L=1024）
 
@@ -70,7 +73,7 @@ def load_photos(m3_dir: str, db: str, model_id: str):
         rating=int(r["rating_raw"]), b=float(r["b_seg"]), s=float(r["abs_score"]),
         ret=int(r["is_retouched"]), split=r["split"])
         for r in csv.DictReader(open(f"{m3_dir}/photos.csv", encoding="utf-8-sig"))}
-    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
     try:
         exif = {fp: (fl or 0.0, ap or 0.0, ss or 0.0, cf or 0.0)
                 for fp, fl, ap, ss, cf in conn.execute(
@@ -300,7 +303,7 @@ def main() -> int:
     ap.add_argument("--m3", default=M3_DIR_DEFAULT)
     ap.add_argument("--abs-key", default=ABS_KEY_DEFAULT)
     ap.add_argument("--abs-tsv", default=ABS_TSV_DEFAULT)
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "out" / "m4_baseline"))
+    ap.add_argument("--out", default=str(TRAIN_PIPELINE_ROOT / "m4_baseline"))
     ap.add_argument("--model-id", default=MODEL_ENH, help="CLS 视图（梯2 对照可换 ViT-L 同后缀）")
     ap.add_argument("--feat-group", default="all", choices=["cls", "cv", "exif", "all"],
                     help="特征组消融：cls/cv/exif/all（切片按 CLS 实测维度自适应）")

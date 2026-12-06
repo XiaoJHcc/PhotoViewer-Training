@@ -1,14 +1,29 @@
 # 数据契约 Data Contract
 
-> 描述训练数据集库的物理位置、schema、与产品库的对齐关系、版本化规则。字段以 [DatasetDatabase.cs](../DatasetBuilder/DatasetDatabase.cs) 的实际建表语句为准,本文档随其同步更新,不重复维护第二份 schema 定义。
+> 描述训练资产的路径分类、数据集库 schema、与产品库的对齐关系、版本化规则。字段以 [DatasetDatabase.cs](../DatasetBuilder/DatasetDatabase.cs) 的实际建表语句为准,本文档随其同步更新,不重复维护第二份 schema 定义。
 
-## 位置
+## 资产根与路径分类
 
-数据集库(SQLite 文件)与原始照片本体都在**仓外**,不入库、不受仓库清理影响,便携:
+数据集库、原片与一切派生资产都在**仓外唯一根** `PHOTODB_ROOT`（环境变量，真实路径不进仓库），不受仓库清理影响。清单路径写 `%PHOTODB_ROOT%` 前缀，由 [PhotoDbPaths.cs](../DatasetBuilder/PhotoDbPaths.cs) 展开；Python 侧统一取 [photodb_paths.py](../photodb_paths.py) 的常量。
 
-- 默认落盘位置:`D:\PhotoDB\dataset\photos_dataset.db`。
-- 每次 `DatasetBuilder` 运行的清单(见 [DatasetBuilder/manifest.sample.json](../DatasetBuilder/manifest.sample.json))可以指定任意 `dbPath`——按拍摄批次拆分成多个独立库,或合并写入同一个库,由使用者决定。
-- 覆盖率报告落在 `<dbPath>.coverage.md`,与库文件同目录。
+| 逻辑路径 | 内容 | 可重建 | 入库 |
+|---|---|---|---|
+| `sources/` | 本机原片，按事件目录组织；外盘来源只在本机真实清单里登记 | 否（原始资产） | 否 |
+| `derived/database/` | 数据集库 `photos_dataset.db`、明确保留的备份、`<dbPath>.coverage.md` | 否 | 否 |
+| `derived/annotations/` | `abs_set`、`m2_pool*`、`golden_*`、星级读回与键值表（`abs_pairs_label.csv` 等），以及 `retouched`/`collisions`/`unmatched` 精修匹配副产品 | 人工标注否；匹配清单是 | 否 |
+| `derived/caches/` | `render*`、`preview*`、`cv*`、`native-*`、`patches-*`、`technical-*`、`partition-*`、`accel*` 等派生像素/特征缓存 | 是 | 否 |
+| `derived/pipeline/{train,audit,probes}/` | 分支缓存、`report.json`、OOF 概率、配对表、聚类与勘察报告等持久实验产物及中间输入 | 是 | 否 |
+| `references/models/` | 第三方权重、ONNX、外部模型代码 | 否（外部获取） | 否 |
+| `references/datasets/` | FGAesthetics 等外部参考数据集 | 否（外部获取） | 否 |
+| `config/` | 本机真实入库 manifest | 是（重新编写） | 否 |
+
+- 数据集库默认落盘 `%PHOTODB_ROOT%/derived/database/photos_dataset.db`；每次 `DatasetBuilder` 运行的清单（见 [DatasetBuilder/manifest.sample.json](../DatasetBuilder/manifest.sample.json)）可以指定任意 `dbPath`——按拍摄批次拆分成多个独立库，或合并写入同一个库，由使用者决定。覆盖率报告落在 `<dbPath>.coverage.md`，与库文件同目录。
+- `sources/` 只放原片：派生缓存、实验产物与标注副产品一律分别落到 `derived/` 对应子目录。
+- 旧来源清单：可选变量 `PHOTODB_LEGACY_ROOT` 把旧来源清单位置前缀映射到 `%PHOTODB_ROOT%/sources/`，映射不到的路径原样使用。
+- 临时分块与中间数组走系统临时目录（`photodb_paths.TEMP_ROOT`），用毕即删；脚本内路径按脚本自身位置推导，不写绝对路径。
+- 文档中的 `*_ROOT/...` 是逻辑路径占位，运行时替换为对应实际路径；PowerShell 命令行使用 `$env:PHOTODB_ROOT/...`。
+- ModelScope/CLIP 等工具自管的权重缓存留在 `Path.home()` 标准缓存位置，由工具管理。
+- **Git 入库规则**：`sources/`、`derived/`、`references/`、`config/` 全部留在仓外，不入库；仓内 `*/out/` 只作覆盖式输出，同样不入库。
 
 ## 与产品 `photos.db` 的对齐关系
 
@@ -74,7 +89,7 @@ Python 探针([../probes/](../probes/))只通过上述表结构契约读取数�
 
 ## 修复技术侧缓存
 
-`DatasetBuilder --dump-technical` 的独立输出位于仓外 `D:/PhotoDB/dataset/technical-display-plane-v3-*`，不修改上述 SQLite schema 或存量数据。来源为固定 `Fingerprint/Path` JSON；共享算法仍来自产品 Core，训练侧不复刻 CV/DINO。
+`DatasetBuilder --dump-technical` 的独立输出位于 `derived/caches/technical-display-plane-v3-*`，不修改上述 SQLite schema 或存量数据。来源为固定 `Fingerprint/Path` JSON；共享算法仍来自产品 Core，训练侧不复刻 CV/DINO。
 
 - `identity.json`：`technical-cache-v1`、解码版本、带 decode 后缀的 cv_spec/model_id、来源清单 SHA256、产品/提取器程序集 SHA256、可选 ONNX SHA256、标量名/网格/输入尺寸与输出选项。身份不符拒绝续跑。
 - `<fingerprint>.cv.bin`：小端 float32 `[7,32,32]`、scalar-major；可选 `.patch.bin` 为 `[1024,384]` token-major，`.cls.bin` 为归一化 CLS，`.png` 为共享 `RenderInputImage` 产物。
@@ -86,7 +101,7 @@ Python 探针([../probes/](../probes/))只通过上述表结构契约读取数�
 
 ## 修复 patch 网格缓存
 
-`train/cache_patch_tokens.py` 的仓外输出 `D:/PhotoDB/dataset/patches-display-plane-v3-dinov3s-*`，只消费 `render518-display-plane-v3` 修复 PNG，不修改数据集库。现有目录覆盖 v2 train+val 18331 张，test 未提取。
+`train/cache_patch_tokens.py` 的输出位于 `derived/caches/patches-display-plane-v3-dinov3s-*`，只消费 `derived/caches/render518-display-plane-v3` 修复 PNG，不修改数据集库。现有目录覆盖 v2 train+val 18331 张，test 未提取。
 
 - `patches.f16.npy`：`[照片, 1024, 384]` float16，token 为 32×32 行优先网格，取 `last_hidden_state` 末 1024 个 token（跳过 CLS 与 4 个 register），与产品 ONNX `patch_tokens` 同义；fp32 前向。
 - `fingerprints.json`：行序 = `corrected_features.npz` 指纹顺序中属于所选 split 的子集。
@@ -96,16 +111,16 @@ Python 探针([../probes/](../probes/))只通过上述表结构契约读取数�
 
 ## 保持宽高比预览缓存
 
-`--dump-technical ... --preview-long-edge N [--no-cv]` 的仓外输出 `D:/PhotoDB/dataset/preview1024-display-plane-v3-train-20261111`（v2 train 12894 张，长边 1024，约 18GB）。像素路径 = 修复 `PhotoDecode`（显示朝向）→ 产品 `ColorEngine.ToSrgb8` → `SkiaImageCodec.ScaleToLongEdge`（不放大、不裁切）→ PNG。
+`--dump-technical ... --preview-long-edge N [--no-cv]` 的输出位于 `derived/caches/preview1024-display-plane-v3-train-20261111`（v2 train 12894 张，长边 1024，约 18GB）。像素路径 = 修复 `PhotoDecode`（显示朝向）→ 产品 `ColorEngine.ToSrgb8` → `SkiaImageCodec.ScaleToLongEdge`（不放大、不裁切）→ PNG。
 - `identity.json`：`preview_long_edge` 与 `cv_spec`（`--no-cv` 时为 null）入身份，其余同技术侧缓存；来源清单不同必须换目录。
 - `<fingerprint>.preview.png` 与单图记录中的 `preview_sha256`；`--no-cv` 时不写 `.cv.bin`，`cv_sha256` 为 null。
 - 用途：需要正确宽高比的外部模型（如零样本美学/画质）；不得替代 518 方形 DINO 输入。
 
 ## 原生画幅特征缓存契约
 
-三条原生画幅底座均由固定 `Fingerprint/Path` 清单驱动、输出在仓外，均带 `identity.json` / `fingerprints.json` / `complete.json` 哈希完成闸：身份不符拒绝续跑，数组行序与 `fingerprints.json` 绑定，只有全部请求成功才写 `complete.json`，消费方须先校验再读数组。
+三条原生画幅底座均由固定 `Fingerprint/Path` 清单驱动、输出在 `derived/caches/`，均带 `identity.json` / `fingerprints.json` / `complete.json` 哈希完成闸：身份不符拒绝续跑，数组行序与 `fingerprints.json` 绑定，只有全部请求成功才写 `complete.json`，消费方须先校验再读数组。
 
 - `native-foundation-v1-*`（`train/extract_native_foundation.py`）：原生 `24×36`/`36×24` 宽高比（长边 576、16 整数倍）DINOv3-S fp32 分块 + 姿态与直线几何——`frame_roll` 已把竖拍陀螺仪横滚绕 `±90°` 折算到画幅朝向，`h_tilt` 为水平倾角，`v_asym_lean` 已扣除左右半幅对称透视内倾。目录 `-train-20261125`（12,894 张）与 `-val-20261126`（5,437 张）。
 - `native-clip-vitl14-v1-*`（`train/extract_native_clip_mv.py`）：保画幅三视野 + 等比补边，整图与镜像两路 `CLIP-L/14`；目录 `-train-20261127`（12,894 张）。
-- `native-siglip2-so400m-v1-*`（`train/extract_native_siglip2.py`）：原生 `384×576` 双分辨率（`256` 格与 `864` 格）镜像对称 `SigLIP 2 So400M NaFlex`；目录 `-train-20261128`（12,894 张），权重在 `D:/PhotoDB/dataset/models/siglip2-so400m-patch16-naflex`。
+- `native-siglip2-so400m-v1-*`（`train/extract_native_siglip2.py`）：原生 `384×576` 双分辨率（`256` 格与 `864` 格）镜像对称 `SigLIP 2 So400M NaFlex`；目录 `-train-20261128`（12,894 张），权重在 `references/models/siglip2-so400m-patch16-naflex`。
 - 三者的 `identity.json` 记录解码版本、模型/权重、网格与分辨率、来源清单 SHA256、代码 SHA256；分辨率或清单变化必须换目录。配套的 `native-mid-l8-v1-train-20261127`（前段 8 层双镜像隐状态）与 `patches-display-plane-v3-dinov3s-*`（518 patch 网格）沿用同一套身份/哈希闸。

@@ -24,6 +24,8 @@ from torch.utils.data import DataLoader, Dataset
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import digest, write_json
 from fgaesq_score import DEFAULT_REPO, DEFAULT_WEIGHTS, forward, load_model, make_preprocessor, provenance, read_preview
@@ -34,7 +36,7 @@ from within_scene_audit import baseline_oof
 GATE = dict(pair_accuracy=0.58, golden_accuracy=0.60)
 BANDS = ((0.88, 0.92), (0.92, 0.95), (0.95, 0.98), (0.98, 1.01))
 BOOTSTRAP_SEED = 20261111
-CLIPIQA = ROOT / "audit/out/zero_shot_20261111/scores_train/scores.npz"
+CLIPIQA = AUDIT_PIPELINE_ROOT / "zero_shot_20261111/scores_train/scores.npz"
 
 
 class PairDataset(Dataset):
@@ -112,7 +114,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--single", type=Path, required=True, help="fgaesq_score.py 输出目录")
     parser.add_argument("--previews", type=Path, required=True)
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--repo", type=Path, default=DEFAULT_REPO)
     parser.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS)
@@ -120,10 +122,10 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--pair-limit", type=int, default=0)
     args = parser.parse_args()
-    inputs = argparse.Namespace(photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
-        split_json=ROOT / "data/split-v2-20260924.json", features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv")
+    inputs = argparse.Namespace(photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
+        split_json=ROOT / "data/split-v2-20260924.json", features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv")
     metadata, fingerprints, features, _ = rb.load_inputs(inputs)
     tiers = np.array([min(int(metadata[fp]["rating_raw"]), 3) for fp in fingerprints])
     event_of = np.array([metadata[fp]["event"] for fp in fingerprints])

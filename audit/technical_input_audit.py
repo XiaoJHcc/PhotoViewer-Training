@@ -5,6 +5,7 @@ import argparse
 import json
 from pathlib import Path
 import sqlite3
+import sys
 
 import numpy as np
 from PIL import Image
@@ -12,6 +13,8 @@ from PIL import Image
 from evaluation_protocol import digest, read_rows, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, CACHE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 
 
 def compare_arrays(current: np.ndarray, previous: np.ndarray) -> dict:
@@ -42,10 +45,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--sources", type=Path, required=True)
-    parser.add_argument("--features", type=Path, default=ROOT / "train/out/recovery_work/corrected_features.npz")
-    parser.add_argument("--renders", type=Path, default=Path("D:/PhotoDB/dataset/render518-display-plane-v3"))
-    parser.add_argument("--photos", type=Path, default=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv")
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
+    parser.add_argument("--features", type=Path, default=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz")
+    parser.add_argument("--renders", type=Path, default=CACHE_ROOT / "render518-display-plane-v3")
+    parser.add_argument("--photos", type=Path, default=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv")
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     identity = json.loads((args.cache / "identity.json").read_text(encoding="utf-8"))

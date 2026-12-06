@@ -17,10 +17,10 @@ m2_pool_builder_ext.py — M2 盲评扩锚池：2025 批 13 事件（derived 尺
     暗放重复件 12%（GATE 1 自洽用，同原池）。
 
 抹星/校验复用 abs_set_sampler（scrub_file 残留校验）；命名续原池 C#### 之后；
-输出 D:/PhotoDB/dataset/m2_pool_ext/ + m2_pool_ext_key.csv（schema 同 m2_pool_key.csv）。
+输出 ANNOTATION_ROOT/m2_pool_ext/ + m2_pool_ext_key.csv（schema 同 m2_pool_key.csv）。
 **不动原 m2_pool/**；评完后 key/tsv 追加合并进原池再跑 m2_offset_fit。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/m2_pool_builder_ext.py
 """
 from __future__ import annotations
@@ -37,19 +37,22 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT / "Training" / "audit"))
+sys.path.insert(0, str(_ROOT / "Training"))
+from photodb_paths import (ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CONFIG_ROOT, PHOTOS_DB,  # noqa: E402
+                            expand_path, resolve_source_path)
 from abs_set_sampler import (  # noqa: E402
     OLD_BATCH_TAG, Resolver, load_photos, scrub_file,
 )
 from m2_pool_builder import load_clusters  # noqa: E402
 
-DB_DEFAULT = "D:/PhotoDB/dataset/photos_dataset.db"
-CLUSTERS_DEFAULT = "D:/Git/PhotoViewer/Training/audit/out/clusters/clusters.csv"
-ABS_KEY_DEFAULT = "D:/PhotoDB/dataset/abs_set_key.csv"
-POOL_KEY_DEFAULT = "D:/PhotoDB/dataset/m2_pool_key.csv"
-MANIFESTS = ["D:/PhotoDB/dataset/manifest.2026-07-19.json",
-             "D:/PhotoDB/dataset/manifest.2025-pending.json"]
-OUT_DIR = Path("D:/PhotoDB/dataset/m2_pool_ext")
-KEY_CSV = Path("D:/PhotoDB/dataset/m2_pool_ext_key.csv")
+DB_DEFAULT = str(PHOTOS_DB)
+CLUSTERS_DEFAULT = str(AUDIT_PIPELINE_ROOT / "clusters/clusters.csv")
+ABS_KEY_DEFAULT = str(ANNOTATION_ROOT / "abs_set_key.csv")
+POOL_KEY_DEFAULT = str(ANNOTATION_ROOT / "m2_pool_key.csv")
+MANIFESTS = [str(CONFIG_ROOT / "manifest.2026-07-19.json"),
+             str(CONFIG_ROOT / "manifest.2025-pending.json")]
+OUT_DIR = ANNOTATION_ROOT / "m2_pool_ext"
+KEY_CSV = ANNOTATION_ROOT / "m2_pool_ext_key.csv"
 SEED = 20260827
 
 TOTAL = 240                   # 目标锚点总量（不含重复件）
@@ -67,8 +70,9 @@ def multi_resolver() -> Resolver:
     txt = Path(MANIFESTS[1]).read_text(encoding="utf-8")
     txt = "\n".join(ln for ln in txt.splitlines() if not ln.lstrip().startswith("//"))
     for folder in json.loads(txt)["folders"]:
-        r.ev_roots[folder["eventLabel"]].append(folder["path"])
-        r.all_roots.append(folder["path"])
+        root = str(resolve_source_path(expand_path(folder["path"])))
+        r.ev_roots[folder["eventLabel"]].append(root)
+        r.all_roots.append(root)
     return r
 
 

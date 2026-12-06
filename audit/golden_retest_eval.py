@@ -2,7 +2,7 @@
 golden_retest_eval.py — 人类线复测分析：同卷重标 vs 原始标星的一致性
 
 输入：
-  - D:/PhotoDB/dataset/golden_retest/（用户重标后的 R###_X，内嵌/sidecar 星级）
+  - ANNOTATION_ROOT/golden_retest/（用户重标后的 R###_X，内嵌/sidecar 星级）
   - golden_retest/golden_retest_key.csv（R###_X ↔ 原 gid/anon/fingerprint 映射）
   - golden_exam/golden_exam_readback.tsv（原始标星明细：gid/anon/fingerprint/user_star）
 
@@ -15,7 +15,7 @@ golden_retest_eval.py — 人类线复测分析：同卷重标 vs 原始标星�
 输出：控制台 + golden_retest/retest_report.md。
 这是"达到人类线即可用"判据的正式分母（替换跨年上界 0.66-0.73/0.93）。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_retest_eval.py
 """
 from __future__ import annotations
@@ -27,10 +27,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # Training/
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT  # noqa: E402
 from golden_star_readback import read_rating  # noqa: E402
 
-RETEST_DIR = Path("D:/PhotoDB/dataset/golden_retest")
-ORIG_TSV = Path("D:/PhotoDB/dataset/golden_exam/golden_exam_readback.tsv")
+RETEST_DIR = ANNOTATION_ROOT / "golden_retest"
+ORIG_TSV = ANNOTATION_ROOT / "golden_exam/golden_exam_readback.tsv"
 
 
 def winners(stars: dict[str, int]) -> tuple[str, list[str]]:

@@ -17,7 +17,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "audit"))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import write_json
 from within_scene_audit import baseline_oof
@@ -104,14 +106,14 @@ def paired(rows: list[dict], left: str, right: str) -> dict:
 def main() -> int:
     """汇总标签一致率与模型双真值准确率，写出 report.json。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
-    parser.add_argument("--edges", type=Path, default=ROOT / "train/out/scene_comparator_20261111/edge_scores.npz")
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
+    parser.add_argument("--edges", type=Path, default=TRAIN_PIPELINE_ROOT / "scene_comparator_20261111/edge_scores.npz")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    inputs = argparse.Namespace(photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
-        split_json=ROOT / "data/split-v2-20260924.json", features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv")
+    inputs = argparse.Namespace(photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
+        split_json=ROOT / "data/split-v2-20260924.json", features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv")
     metadata, fingerprints, features, _ = rb.load_inputs(inputs)
     tiers = np.array([min(int(metadata[fp]["rating_raw"]), 3) for fp in fingerprints])
     event_of = np.array([metadata[fp]["event"] for fp in fingerprints])

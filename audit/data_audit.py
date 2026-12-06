@@ -1,7 +1,7 @@
 """
 data_audit.py — M1 §1.4 分布审计 + 阈值校准（Plan-3-1 §1.4）
 
-读数据集库（只读），输出 8 个统计块（控制台分节中文摘要 + Training/audit/out/ 下
+读数据集库（只读），输出 8 个统计块（控制台分节中文摘要 + AUDIT_PIPELINE_ROOT 下
 markdown 报告与 PNG 直方图），报告末尾给"校准建议"：window 大小、τ_hi/τ_lo（cosine
 分层界）、tie 的 CV 距离阈值、相似度→权重映射锚点、M2 人工偏移工作量结论。
 
@@ -19,7 +19,7 @@ markdown 报告与 PNG 直方图），报告末尾给"校准建议"：window 大
 l2_normalize / _cv_aggregate（CV grid 解码）/ split_segments / sliding_window_pairs /
 pairwise_cv_distance（CV 距离 = 三标量按全库 std 归一后的欧氏距离，NaN 分量跳过）。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/data_audit.py
 """
 from __future__ import annotations
@@ -36,6 +36,8 @@ import numpy as np
 # 复用 feature_probe 的常量与辅助函数（CV 布局常量、解码、段切分、配对、CV 距离同源）
 _ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT / "Training" / "probes"))
+sys.path.insert(0, str(_ROOT / "Training"))
+from photodb_paths import AUDIT_PIPELINE_ROOT, PHOTOS_DB  # noqa: E402
 from feature_probe import (  # noqa: E402
     l2_normalize,
     _cv_aggregate,
@@ -45,7 +47,7 @@ from feature_probe import (  # noqa: E402
 )
 
 MODEL_ID = "dinov3_vits16_f32_518_v1"   # backbone 已定格 ViT-S，本审计只用原片 CLS
-OUT_DIR = _ROOT / "Training" / "audit" / "out"
+OUT_DIR = AUDIT_PIPELINE_ROOT
 
 GAP_PRIMARY = 10.0              # 主口径 gap（分钟），与探针 120 段口径一致
 GAP_ALT = (20.0, 45.0)          # 对照 gap
@@ -66,7 +68,7 @@ def load_data(db_path: str) -> dict:
     返回 dict：samples（按 capture_time 升序的数组字典）+ coverage（块 7 覆盖率）+
     retouched 明细（块 5）。capture_time 解析失败的样本保留但标记，段切分时剔除。
     """
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)   # 显式只读
+    conn = sqlite3.connect(f"file:{Path(db_path).as_posix()}?mode=ro", uri=True)   # 显式只读
     try:
         rows = conn.execute(
             "SELECT fingerprint, rating, capture_time, cv_grid, "
@@ -714,7 +716,7 @@ def write_markdown(out: Path, db_path: str, samples: dict, r1, r2, r3, r4, r5, r
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="M1 §1.4 data_audit：分布审计 + 阈值校准")
-    ap.add_argument("--db", default="D:/PhotoDB/dataset/photos_dataset.db")
+    ap.add_argument("--db", default=str(PHOTOS_DB))
     ap.add_argument("--out", default=str(OUT_DIR))
     args = ap.parse_args()
 

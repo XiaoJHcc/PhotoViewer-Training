@@ -16,7 +16,7 @@ Stage A 直接对决三条 ViT-L 分支与 ViT-S 对应分支；Stage B 用 `Exp
 每个子集拟合行中前 6400 张常驻 GPU、其后至多 2000 张留在主机 fp16、其余少量行按图读盘，主机常驻峰值
 受控；训练每步 256 对按 64 对微批累积梯度，为 11.3 GB 常驻分块之外的前向激活留出显存余量；评估阶段按
 256 张直接读盘推理，不常驻全量分块张量。临时缓存位于
-`C:/Temp/photoviewer_train_cache`，成功跑完后只保留约 106 MB `cls_cache/` 并删除 22.8 GB 分块缓存。
+`TEMP_ROOT`，成功跑完后只保留约 106 MB `cls_cache/` 并删除 22.8 GB 分块缓存。
 """
 from __future__ import annotations
 
@@ -42,6 +42,8 @@ from threadpoolctl import threadpool_limits
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CACHE_ROOT, PHOTOS_DB, TEMP_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import binary_ranking, digest, write_json
 from golden_label_check import pair_rows, read_groups
@@ -79,7 +81,7 @@ SLOT_BAL_STEPS = 850
 TECH_STEPS = 800
 PAIR_BATCH = 256
 
-TMP_CACHE = Path("C:/Temp/photoviewer_train_cache/native-vitl16-v1-train")
+TMP_CACHE = TEMP_ROOT / "native-vitl16-v1-train"
 TECH_GPU_ROWS = 6400
 TECH_HOST_ROWS = 2600
 TECH_MICRO_PAIRS = 64
@@ -760,32 +762,32 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--foundation-vitl", type=Path, default=TMP_CACHE)
     parser.add_argument(
-        "--foundation-vits", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
+        "--foundation-vits", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125"
     )
     parser.add_argument(
-        "--packed-cv", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/packed_cv_train.npz"
+        "--packed-cv", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/packed_cv_train.npz"
     )
     parser.add_argument(
         "--iter3-branch-cache",
         type=Path,
-        default=ROOT / "train/out/iter3_tournament_and_fusion_20261125/branch_cache.npz",
+        default=TRAIN_PIPELINE_ROOT / "iter3_tournament_and_fusion_20261125/branch_cache.npz",
     )
     parser.add_argument(
-        "--iter4-dir", type=Path, default=ROOT / "train/out/iter4_1_bokeh_deconfound_20261126"
+        "--iter4-dir", type=Path, default=TRAIN_PIPELINE_ROOT / "iter4_1_bokeh_deconfound_20261126"
     )
     parser.add_argument(
-        "--iter1-oof", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/oof_tech_scores.npz"
+        "--iter1-oof", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/oof_tech_scores.npz"
     )
     parser.add_argument(
         "--iter2b-oof",
         type=Path,
-        default=ROOT / "train/out/iter2b_soft_slot_comp_20261125/oof_soft_slot_scores.npz",
+        default=TRAIN_PIPELINE_ROOT / "iter2b_soft_slot_comp_20261125/oof_soft_slot_scores.npz",
     )
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--smoke", action="store_true", help="仅管线冒烟核验：单折、短步数、少行，结论无效")
     parser.add_argument("--keep-cache", action="store_true", help="成功后保留 ViT-L 分块缓存，便于受控复跑")
-    parser.add_argument("--out", type=Path, default=ROOT / "train/out/iter6c_vitl_soft_slot_20261128")
+    parser.add_argument("--out", type=Path, default=TRAIN_PIPELINE_ROOT / "iter6c_vitl_soft_slot_20261128")
     args = parser.parse_args()
 
     # 单图头/融合头依赖固定 BLAS 线程数；融合阶段保持纯 fp32，软槽与技术训练阶段开 TF32。
@@ -796,11 +798,11 @@ def main() -> int:
     torch.cuda.reset_peak_memory_stats()
     started = time.monotonic()
     inputs = argparse.Namespace(
-        photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
+        photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
         split_json=ROOT / "data/split-v2-20260924.json",
-        features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv",
+        features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv",
     )
     metadata, fps_all, features, _ = rb.load_inputs(inputs)
     tiers_all = np.array([min(int(metadata[fp]["rating_raw"]), 3) for fp in fps_all])
@@ -872,7 +874,7 @@ def main() -> int:
     times_map = capture_seconds(args.db)
     times_tr = np.array([times_map[fp] for fp in train_fps], dtype=np.float64)
 
-    conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(args.db).as_posix()}?mode=ro", uri=True)
     ret_map = dict(conn.execute("SELECT fingerprint, COALESCE(is_retouched, 0) FROM photos").fetchall())
     conn.close()
     retouched_tr = np.array([int(ret_map.get(fp, 0)) for fp in train_fps], dtype=np.int32)
@@ -1352,7 +1354,7 @@ def main() -> int:
     stage_a_seed_corr = {k: float(np.mean(v)) for k, v in seed_corr_log.items()}
 
     abs_pairs_tr = load_train_abs_pairs(
-        ROOT / "audit/out/abs_pairs_v2_sessions_20260924/pairs_train.csv", pos_of_fp
+        AUDIT_PIPELINE_ROOT / "abs_pairs_v2_sessions_20260924/pairs_train.csv", pos_of_fp
     )
     retouched_events = [ev for ev in train_events if np.any(retouched_tr[event_tr == ev] == 1)]
 

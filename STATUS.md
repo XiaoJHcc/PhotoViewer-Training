@@ -1,6 +1,6 @@
 # STATUS — 自动选片训练当前进度
 
-> 最近更新：2026-12-01（完成首轮自训架构闭环后的全仓文档去噪重构、第二卷论文式叙事落盘与独立审查修正）。
+> 最近更新：2026-12-06（统一仓外资产分类、路径变量与持久实验产物管理）。
 > 核心入口：最高真源 → [docs/HUMAN.md](docs/HUMAN.md)；需求判据 → [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)；方法论 → [docs/METHODOLOGY.md](docs/METHODOLOGY.md)；权威数字与设计准则 → [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §2/§4；现行人读论文主叙事 → [docs/analysis-story-v2.md](docs/analysis-story-v2.md)。
 
 ## 1. 14 场训练留出主仪表盘与实际可用性定位（`v2 train` OOF，12,894 张）
@@ -33,4 +33,5 @@
 
 - **阶段结论**：自训架构（原生 `384×576` `SigLIP 2 NaFlex` + `CLIP` 双图文底座 + `198` 维景深软原型构图 + 窄维主体焦点原图画质 + 可微三轮渐进锦标赛 `ExplainAway`）已在正确路径上跑通全部跨场置换与盲测检验，同时探明了 **14 个独立训练事件**下的统计容量边界（段内 `75.1%` 剩余缺口位于 `cos<0.88` 的跨视角/跨对象高层摄影语义，14 场规模不足以支撑高维非线性头或视觉骨干微调）。
 - **当前状态**：已完成文档体系去噪与主路径沉淀；下一阶段破局方向（直观错题检视、高层摄影语义先验或未来新完标外拍批次扩充）尚待审慎评估敲定，当前暂停同池盲目试错。
-- **现成仓外底座**：`D:/PhotoDB/dataset/native-foundation-v1-{train-20261125,val-20261126}`、`native-clip-vitl14-v1-train-20261127`、`native-siglip2-so400m-v1-train-20261128` 及 `train/out/iter7_siglip2_naflex_20261128/`（完整索引 → [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §6）。
+- **资产路径**：仓外唯一根为 `PHOTODB_ROOT`，按 `sources/`、`derived/{database,annotations,caches,pipeline}/`、`references/{models,datasets}/`、`config/` 分类；真实路径与本机清单不入库。
+- **现成仓外底座**（路径基准 `PHOTODB_ROOT`）：`derived/caches/native-foundation-v1-{train-20261125,val-20261126}`、`derived/caches/native-clip-vitl14-v1-train-20261127`、`derived/caches/native-siglip2-so400m-v1-train-20261128` 及 `derived/pipeline/train/iter7_siglip2_naflex_20261128/`（完整索引 → [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) §6）。

@@ -28,9 +28,11 @@ from torch.utils.data import DataLoader, Dataset
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, EXTERNAL_DATASET_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 from evaluation_protocol import digest, write_json
 
-CROP_ROOT = Path("D:/PhotoDB/dataset/external/FGAesthetics")
+CROP_ROOT = EXTERNAL_DATASET_ROOT / "FGAesthetics"
 MODEL_DIR = Path.home() / ".cache/modelscope/hub/models/facebook/dinov3-vits16-pretrain-lvd1689m"
 DETAIL, LONG, OUT_GRID, COMPONENTS, RELATION = 256, 448, 24, 16, 5
 MEAN = (0.485, 0.456, 0.406)
@@ -313,10 +315,10 @@ def diagnose(args, photo_rows: dict, arm_scores: dict) -> dict:
     from golden_label_check import pair_rows, read_groups
     from scene_comparator import segments_of, similar_edges
     from within_scene_audit import baseline_oof
-    inputs = argparse.Namespace(photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
-        split_json=ROOT / "data/split-v2-20260924.json", features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv")
+    inputs = argparse.Namespace(photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
+        split_json=ROOT / "data/split-v2-20260924.json", features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv")
     metadata, fingerprints, features, _ = rb.load_inputs(inputs)
     tiers = np.array([min(int(metadata[fp]["rating_raw"]), 3) for fp in fingerprints])
     event_of = np.array([metadata[fp]["event"] for fp in fingerprints])
@@ -333,7 +335,7 @@ def diagnose(args, photo_rows: dict, arm_scores: dict) -> dict:
     low = np.where(tiers[left] > tiers[right], right, left)
     owner = event_of[left]
     nonzero = tiers[low] >= 1
-    database = sqlite3.connect(f"file:{args.dataset / 'photos_dataset.db'}?mode=ro", uri=True)
+    database = sqlite3.connect(f"file:{Path(PHOTOS_DB).as_posix()}?mode=ro", uri=True)
     focal = dict((fp, (a or 0) * (b or 0)) for fp, a, b in database.execute("select fingerprint, focal_length, crop_factor from photos"))
     equivalent = np.array([focal.get(fp, 0.0) for fp in fingerprints])
     known = (equivalent[high] > 0) & (equivalent[low] > 0)
@@ -351,7 +353,7 @@ def diagnose(args, photo_rows: dict, arm_scores: dict) -> dict:
         full[name] = column
     full["single_image_joint"] = baseline_oof(features, tiers, event_of, train_events) @ np.arange(4.0)
     column = np.full(len(fingerprints), np.nan)
-    with np.load(ROOT / "train/out/fgaesq_20261117/single/scores.npz", allow_pickle=False) as cached:
+    with np.load(TRAIN_PIPELINE_ROOT / "fgaesq_20261117/single/scores.npz", allow_pickle=False) as cached:
         for fingerprint, value in zip(cached["fingerprints"].tolist(), cached["fgaesq"].tolist()):
             column[position[fingerprint]] = value
     full["fgaesq"] = column
@@ -389,9 +391,9 @@ def diagnose(args, photo_rows: dict, arm_scores: dict) -> dict:
 def main() -> int:
     """提描述（可续跑）→ 五臂三种子训练 → 裁剪正对照 → 本库逐图分数与诊断。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--photos", type=Path, default=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv")
+    parser.add_argument("--photos", type=Path, default=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv")
     parser.add_argument("--previews", type=Path, required=True)
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--model-dir", type=Path, default=MODEL_DIR)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=8)

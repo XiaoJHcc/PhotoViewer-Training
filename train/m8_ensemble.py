@@ -11,32 +11,37 @@ m8_ensemble.py — 系综合成 + 三级台阶评估（可复现固化，替代 
      - derived 对（两端皆团顶/孤立，构造即清洁）：dstar==2 / dstar>=3 / 全体；
      - 全体干净对（window+global+derived 限两端团顶）：dstar>=2 / >=3；
      - global 对 dstar==2；
-     - **abs 盲评对（A1 新考卷，audit/out/abs_pairs）**：全体 / Δ==1 / Δ>=2，分 set 拆报；
+     - **abs 盲评对（A1 新考卷，AUDIT_PIPELINE_ROOT/abs_pairs）**：全体 / Δ==1 / Δ>=2，分 set 拆报；
   ② 团内选优：test 有星差团 top-1（模型最高分成员是否真最高星），chance 对照；
      另报 Δ>=2「真胜负」团子集；
   ③ 团顶排序：test 事件内候选=团顶，取 Top 12.5%，≥3★ 团顶召回（pooled）。
 
 验证基线：lora+lorap+laion+l518 均权 → derived dstar==2 应复现 0.755（n=1422）。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/train/m8_ensemble.py \
-        --scores lora=Training/train/out/m5_lora/scores_ep3.csv \
-                 lorap=Training/train/out/m5_lora_patch/scores_ep3.csv \
-                 laion=Training/train/out/m7_extprobe/scores.csv \
-                 l518=Training/train/out/m4_l518_cls2/scores.csv
+        --scores lora=TRAIN_PIPELINE_ROOT/m5_lora/scores_ep3.csv \
+                 lorap=TRAIN_PIPELINE_ROOT/m5_lora_patch/scores_ep3.csv \
+                 laion=TRAIN_PIPELINE_ROOT/m7_extprobe/scores.csv \
+                 l518=TRAIN_PIPELINE_ROOT/m4_l518_cls2/scores.csv
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
-M3_DEFAULT = "D:/Git/PhotoViewer/Training/audit/out/m3_pairs"
-ABS_PAIRS_DEFAULT = "D:/Git/PhotoViewer/Training/audit/out/abs_pairs"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT  # noqa: E402
+
+M3_DEFAULT = str(AUDIT_PIPELINE_ROOT / "m3_pairs")
+ABS_PAIRS_DEFAULT = str(AUDIT_PIPELINE_ROOT / "abs_pairs")
 
 
 def load_meta(m3_dir: str):

@@ -9,7 +9,7 @@ abs_set_sampler.py — M1 §1.5 绝对性探针（重标集方案，替代 108 �
        事件内先按 3/4/5 = 53:27:20（全库 489:249:184）最大余数法定 rating 配额
        （池不够时赤字顺移 3→4→5 再循环），每个 (事件,rating) 池内按拍摄段 round-robin
        摊匀抽取；每张只用一次。
-    2. 复制到 D:/PhotoDB/dataset/abs_set/：中性顺序名 P0001..P0200，保留原扩展名
+    2. 复制到 ANNOTATION_ROOT/abs_set/：中性顺序名 P0001..P0200，保留原扩展名
        （formats 含 jpg 的组复制 .JPG，其余复制代表 .HIF；不复制 ARW、不复制 .xmp
        sidecar——训练侧星级只认文件自身内嵌 XMP，副本目录也不混入非图像文件）。
        编号前先整体 shuffle，编号不泄露事件/星级分组。
@@ -18,17 +18,17 @@ abs_set_sampler.py — M1 §1.5 绝对性探针（重标集方案，替代 108 �
        xmp:Rating>[0-5]< → xmp:Rating>0< 、xmp:Rating="[0-5]" → xmp:Rating="0"
        （长度不变，容器偏移不受影响）。逐文件报告命中与替换；替换后对该文件再 grep
        校验 xmp:Rating>[1-5] / xmp:Rating="[1-5]" 必须 0 命中，否则报错退出。
-    4. 答案键 D:/PhotoDB/dataset/abs_set_key.csv（内部用，不进 abs_set）：
+    4. 答案键 ANNOTATION_ROOT/abs_set_key.csv（内部用，不进 abs_set）：
        new_name,fingerprint,event_label,old_rating,seg_id,orig_path。
     5. 验证：跑 dotnet run --project Training/DatasetBuilder -- <abs_set> --scan-only，
        应扫出 200 文件 → 200 指纹组、1★-5★ 全 0（任何非 0 星级 = 抹除失败，报错）。
 
 路径还原沿用 abs_pair_sampler.py 的做法：manifest folders[] 中 eventLabel 等于该照片
 event_label 的文件夹为候选根（跨事件存在同名文件，不过滤会误配），旧批 20240212
-（event_label NULL→''）根 = D:/PhotoDB/20240212；全部 os.path.exists 验证。
+（event_label NULL→''）根 = SOURCE_ROOT/20240212；全部 os.path.exists 验证。
 段切分复用 feature_probe.split_segments（gap=10min 全局 120 段，与探针主口径一致）。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/abs_set_sampler.py
     （--no-scan 跳过 dotnet scan-only 验证；--total/--seed/--out 可改默认）
 """
@@ -52,14 +52,17 @@ from pathlib import Path
 # 复用 feature_probe 的段切分（与 data_audit.py / abs_pair_sampler.py 同一约定）
 _ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT / "Training" / "probes"))
+sys.path.insert(0, str(_ROOT / "Training"))
+from photodb_paths import (ANNOTATION_ROOT, CONFIG_ROOT, PHOTOS_DB, SOURCE_ROOT,  # noqa: E402
+                            expand_path, resolve_source_path)
 from feature_probe import split_segments  # noqa: E402
 
-DB_DEFAULT = "D:/PhotoDB/dataset/photos_dataset.db"
-MANIFEST_DEFAULT = "D:/PhotoDB/dataset/manifest.2026-07-19.json"
-OUT_DIR_DEFAULT = "D:/PhotoDB/dataset"
+DB_DEFAULT = str(PHOTOS_DB)
+MANIFEST_DEFAULT = str(CONFIG_ROOT / "manifest.2026-07-19.json")
+OUT_DIR_DEFAULT = str(ANNOTATION_ROOT)
 ABS_SET_SUBDIR = "abs_set"
 KEY_CSV_NAME = "abs_set_key.csv"
-OLD_BATCH_ROOT = "D:/PhotoDB/20240212"   # 旧批 20240212 快速模式入库根
+OLD_BATCH_ROOT = str(SOURCE_ROOT / "20240212")   # 旧批 20240212 快速模式入库根
 OLD_BATCH_TAG = "20240212"               # key CSV 里 '' 事件的可读标记
 SEED = 42
 GAP_MIN = 10.0                           # 段切分 gap（分钟），与探针主口径一致
@@ -94,7 +97,7 @@ class Photo:
 
 def load_photos(db_path: str) -> list[Photo]:
     """读 photos 全量行（只读，按 fingerprint 排序保证可复现）。capture_time 解析失败的剔除。"""
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)   # 显式只读
+    conn = sqlite3.connect(f"file:{Path(db_path).as_posix()}?mode=ro", uri=True)   # 显式只读
     try:
         rows = conn.execute(
             "SELECT fingerprint, filename_noext, capture_time, rating, "
@@ -136,9 +139,11 @@ class Resolver:
         with open(manifest_path, encoding="utf-8") as f:
             mf = json.load(f)
         self.ev_roots: dict[str, list[str]] = defaultdict(list)
+        self.all_roots: list[str] = []
         for folder in mf["folders"]:
-            self.ev_roots[folder["eventLabel"]].append(folder["path"])
-        self.all_roots = [folder["path"] for folder in mf["folders"]]
+            root = str(resolve_source_path(expand_path(folder["path"])))
+            self.ev_roots[folder["eventLabel"]].append(root)
+            self.all_roots.append(root)
         self.n_fallback = 0
 
     def resolve(self, p: Photo) -> str | None:

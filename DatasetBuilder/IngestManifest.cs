@@ -10,7 +10,7 @@ namespace DatasetBuilder;
 /// </summary>
 public sealed class IngestManifest
 {
-    /// <summary>独立数据集库文件路径（绝对或相对清单文件目录）。绝不写产品 photos.db。</summary>
+    /// <summary>独立数据集库文件路径（绝对或相对当前工作目录，支持 %PHOTODB_ROOT%）。绝不写产品 photos.db。</summary>
     [JsonPropertyName("dbPath")]
     public string DbPath { get; set; } = "";
 
@@ -45,10 +45,20 @@ public sealed class IngestManifest
     /// <returns>反序列化后的清单对象。</returns>
     public static IngestManifest Load(string path)
     {
-        var json = System.IO.File.ReadAllText(path);
+        var json = System.IO.File.ReadAllText(PhotoDbPaths.Expand(path));
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip };
-        return JsonSerializer.Deserialize<IngestManifest>(json, options)
+        var manifest = JsonSerializer.Deserialize<IngestManifest>(json, options)
             ?? throw new System.InvalidOperationException($"清单为空或格式错误: {path}");
+        manifest.ExpandPaths();
+        return manifest;
+    }
+
+    public void ExpandPaths()
+    {
+        DbPath = PhotoDbPaths.Expand(DbPath);
+        RetouchedList = RetouchedList == null ? null : PhotoDbPaths.Expand(RetouchedList);
+        foreach (var folder in Folders)
+            folder.Path = PhotoDbPaths.ResolveSource(folder.Path);
     }
 }
 
@@ -63,7 +73,7 @@ public sealed class EnhanceOptions
 /// <summary>单个入库文件夹条目 + 标签。</summary>
 public sealed class FolderEntry
 {
-    /// <summary>文件夹绝对路径。</summary>
+    /// <summary>文件夹路径（支持 %PHOTODB_ROOT%；旧根由 PHOTODB_LEGACY_ROOT 映射到 sources/）。</summary>
     [JsonPropertyName("path")]
     public string Path { get; set; } = "";
 

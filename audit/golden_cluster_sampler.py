@@ -13,13 +13,13 @@ golden_cluster_sampler.py — 金标准团内盲选集构建（B1：台阶② �
   - 成员顺序随机化、匿名 A/B/C…，**拷贝原图**（用户全分辨率判读，同真实选片）；
   - 答案：winner = A/B/.../tie。
 
-输出 D:/PhotoDB/dataset/golden_clusters/：
+输出 ANNOTATION_ROOT/golden_clusters/：
   G###/A.HIF …           匿名原图（每团一个文件夹）
   golden_clusters_key.csv        内部真值键（gid,anon,fingerprint,event,…,rating）——勿给用户
   golden_clusters_answers.tsv    用户填写模板（gid \t winner）
   README.txt                     标注说明
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_cluster_sampler.py
 """
 from __future__ import annotations
@@ -35,10 +35,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # Training/
 sys.path.insert(0, str(ROOT / "train"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, PHOTOS_DB  # noqa: E402
 from render_cache import LEGACY_ROOT, MANIFEST_DEFAULT, load_roots, resolve_photos  # noqa: E402
 
-DB_DEFAULT = "D:/PhotoDB/dataset/photos_dataset.db"
-OUT_DIR = Path("D:/PhotoDB/dataset/golden_clusters")
+DB_DEFAULT = str(PHOTOS_DB)
+OUT_DIR = ANNOTATION_ROOT / "golden_clusters"
 SEED = 20260728
 
 QUOTA = {"d2p": 30, "d1": 10, "same": 20}      # 团类配额（max-min 星差 ≥2 / =1 / =0）
@@ -47,10 +49,10 @@ PER_SEG_CAP = 3
 
 
 def main() -> int:
-    split = json.load(open(ROOT / "audit" / "out" / "m3_pairs" / "split.json", encoding="utf-8"))
+    split = json.load(open(AUDIT_PIPELINE_ROOT / "m3_pairs" / "split.json", encoding="utf-8"))
     test_events = set(split["test"])
 
-    rows = list(csv.DictReader(open(ROOT / "audit" / "out" / "clusters" / "clusters.csv",
+    rows = list(csv.DictReader(open(AUDIT_PIPELINE_ROOT / "clusters" / "clusters.csv",
                                     encoding="utf-8-sig")))
     by_cluster = defaultdict(list)
     for r in rows:

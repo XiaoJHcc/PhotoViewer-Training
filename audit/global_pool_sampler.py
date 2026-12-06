@@ -6,17 +6,20 @@ import csv
 import hashlib
 import json
 import sqlite3
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_M3 = ROOT / "audit/out/m3_pairs"
-DEFAULT_DB = Path("D:/PhotoDB/dataset/photos_dataset.db")
-DEFAULT_ENS = ROOT / "train/out/m8_best/scores_ens.csv"
-DEFAULT_FW2 = ROOT / "train/out/m5_cvfuse_hz20_fw2/scores_ep2.csv"
-DEFAULT_OUT = ROOT / "audit/out/global_pool_20260921"
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
+DEFAULT_M3 = AUDIT_PIPELINE_ROOT / "m3_pairs"
+DEFAULT_DB = PHOTOS_DB
+DEFAULT_ENS = TRAIN_PIPELINE_ROOT / "m8_best/scores_ens.csv"
+DEFAULT_FW2 = TRAIN_PIPELINE_ROOT / "m5_cvfuse_hz20_fw2/scores_ep2.csv"
+DEFAULT_OUT = AUDIT_PIPELINE_ROOT / "global_pool_20260921"
 LEGACY_EVENT_LABEL = "2024-2-12 雾天风光"
 
 
@@ -157,7 +160,7 @@ def validate_pool(rows: list[dict], group_size: int, used: set[str]) -> None:
 
 def enrich_paths(rows: list[dict], db: Path) -> None:
     """补充产品库中的文件名和事件相对路径，便于后续导出而不复制原图。"""
-    connection = sqlite3.connect(f"file:{db.resolve()}?mode=ro", uri=True)
+    connection = sqlite3.connect(f"file:{Path(db.resolve()).as_posix()}?mode=ro", uri=True)
     try:
         path_of = {row[0]: (row[1], row[2], row[3]) for row in connection.execute(
             "SELECT fingerprint, filename_noext, source_rel_path, event_label FROM photos")}
@@ -177,7 +180,7 @@ def main() -> None:
     parser.add_argument("--db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--ens", type=Path, default=DEFAULT_ENS)
     parser.add_argument("--fw2", type=Path, default=DEFAULT_FW2)
-    parser.add_argument("--data", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--data", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--groups-per-event", type=int, default=4)
     parser.add_argument("--group-size", type=int, default=6)

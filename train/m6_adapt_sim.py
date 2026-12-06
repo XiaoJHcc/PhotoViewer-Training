@@ -10,7 +10,7 @@ m6_adapt_sim.py — 事件内自适应验证 + 事件内干净可学性测试（
 
 起点模型 = 梯4 CLS LoRA ep3（m5_lora 产物）；评估口径与 m4/m5 同族。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv-gpu/Scripts/python.exe Training/train/m6_adapt_sim.py
 """
 from __future__ import annotations
@@ -25,11 +25,14 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import TRAIN_PIPELINE_ROOT  # noqa: E402
 from m4_baseline import M3_DIR_DEFAULT  # noqa: E402
 from m5_lora import CACHE_DEFAULT, MID_DEFAULT, build_model, forward_scores, score_all  # noqa: E402
 
-CKPT_DEFAULT = "Training/train/out/m5_lora/ckpt_ep3.pt"
-OUT_DEFAULT = "Training/train/out/m6_adapt_sim"
+CKPT_DEFAULT = str(TRAIN_PIPELINE_ROOT / "m5_lora/ckpt_ep3.pt")
+OUT_DEFAULT = str(TRAIN_PIPELINE_ROOT / "m6_adapt_sim")
 KS = (25, 50, 100)
 SEEDS = (0, 1, 2)
 ADAPT_STEPS = 100

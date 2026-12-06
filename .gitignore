@@ -2,6 +2,12 @@
 __pycache__/
 *.pyc
 .venv/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# 操作系统
+.DS_Store
+Thumbs.db
 
 # .NET 构建输出
 [Bb]in/

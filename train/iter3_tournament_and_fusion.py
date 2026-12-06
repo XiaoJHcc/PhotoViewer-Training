@@ -30,6 +30,8 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CACHE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import binary_ranking, digest, write_json
 from golden_label_check import pair_rows, read_groups
@@ -477,29 +479,29 @@ def main() -> int:
     """运行严格嵌套内层交叉选权融合与四类上下文/锦标赛算子双向评估。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--foundation", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
+        "--foundation", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125"
     )
     parser.add_argument(
-        "--packed-cv", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/packed_cv_train.npz"
+        "--packed-cv", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/packed_cv_train.npz"
     )
     parser.add_argument(
-        "--iter1-oof", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/oof_tech_scores.npz"
+        "--iter1-oof", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/oof_tech_scores.npz"
     )
     parser.add_argument(
-        "--iter2b-oof", type=Path, default=ROOT / "train/out/iter2b_soft_slot_comp_20261125/oof_soft_slot_scores.npz"
+        "--iter2b-oof", type=Path, default=TRAIN_PIPELINE_ROOT / "iter2b_soft_slot_comp_20261125/oof_soft_slot_scores.npz"
     )
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--branch-cache", type=Path, default=None, help="可选复用已算好的嵌套内层与外层分支预测 npz")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
     inputs = argparse.Namespace(
-        photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
+        photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
         split_json=ROOT / "data/split-v2-20260924.json",
-        features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv",
+        features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv",
     )
     metadata, fps_all, features, _ = rb.load_inputs(inputs)
     tiers_all = np.array([min(int(metadata[fp]["rating_raw"]), 3) for fp in fps_all])
@@ -550,7 +552,7 @@ def main() -> int:
     times_map = capture_seconds(args.db)
     times_tr = np.array([times_map[fp] for fp in train_fps], dtype=np.float64)
 
-    conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(args.db).as_posix()}?mode=ro", uri=True)
     ret_map = dict(conn.execute("SELECT fingerprint, COALESCE(is_retouched, 0) FROM photos").fetchall())
     conn.close()
     retouched_tr = np.array([int(ret_map.get(fp, 0)) for fp in train_fps], dtype=np.int32)
@@ -838,7 +840,7 @@ def main() -> int:
     aes_088 = tiers_tr[l_088] >= 1
 
     abs_pairs_tr = load_train_abs_pairs(
-        ROOT / "audit/out/abs_pairs_v2_sessions_20260924/pairs_train.csv", pos_of_fp
+        AUDIT_PIPELINE_ROOT / "abs_pairs_v2_sessions_20260924/pairs_train.csv", pos_of_fp
     )
     retouched_events = [ev for ev in train_events if np.any(retouched_tr[event_tr == ev] == 1)]
 

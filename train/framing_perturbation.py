@@ -26,6 +26,8 @@ from torch.utils.data import DataLoader, Dataset
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT  # noqa: E402
 import crop_composition as cc
 from evaluation_protocol import digest, write_json
 
@@ -194,13 +196,13 @@ def main() -> int:
     import fgaesq_pair_eval as fpe
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previews", type=Path, required=True)
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--model-dir", type=Path, default=cc.MODEL_DIR)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    photos_csv = ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv"
+    photos_csv = AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv"
     with photos_csv.open(encoding="utf-8-sig") as stream:
         rows = sorted((row for row in csv.DictReader(stream) if row["split"] == "train"), key=lambda row: row["fingerprint"])
     fingerprints = [row["fingerprint"] for row in rows]

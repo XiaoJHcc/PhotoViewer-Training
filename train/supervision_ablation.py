@@ -15,6 +15,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "audit"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from photodb_paths import PHOTOS_DB  # noqa: E402
 from evaluation_protocol import RATING_VERSION, abs_metrics, budget_metrics, digest, local_metrics, mean_or_none, pair_metrics, ranking_metrics, read_rows, verify_snapshot, write_json
 from supervision_data import SourceBatchSampler, build_preferences, choose_development_events, load_training_labels, quarantine_conflicts
 
@@ -157,7 +159,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
     parser.add_argument("--model-id", default="dinov3_vits16_f32_518_v1+clhe2.0ycc1.0")
     parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])

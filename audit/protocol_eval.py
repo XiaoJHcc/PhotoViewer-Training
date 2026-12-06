@@ -6,6 +6,7 @@ import json
 import math
 import re
 import shutil
+import sys
 from pathlib import Path
 
 from evaluation_protocol import (VERSION, RATING_VERSION, abs_metrics, budget_metrics, digest,
@@ -13,7 +14,9 @@ from evaluation_protocol import (VERSION, RATING_VERSION, abs_metrics, budget_me
                                  ranking_metrics, read_rows, verify_snapshot, write_json)
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path("D:/PhotoDB/dataset")
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT  # noqa: E402
+DATA = ANNOTATION_ROOT
 
 
 def freeze_inputs(output: Path, data: Path, m3: Path) -> None:
@@ -22,10 +25,10 @@ def freeze_inputs(output: Path, data: Path, m3: Path) -> None:
         "photos.csv": m3 / "photos.csv", "split.json": m3 / "split.json",
         "pairs_train.csv": m3 / "pairs_train.csv",
         "pairs_val.csv": m3 / "pairs_val.csv", "pairs_test.csv": m3 / "pairs_test.csv",
-        "golden_pairs.csv": ROOT / "audit/out/golden_pairs/pairs_train.csv",
-        "abs_train.csv": ROOT / "audit/out/abs_pairs/pairs_train.csv",
-        "abs_val.csv": ROOT / "audit/out/abs_pairs/pairs_val.csv",
-        "abs_test.csv": ROOT / "audit/out/abs_pairs/pairs_test.csv",
+        "golden_pairs.csv": AUDIT_PIPELINE_ROOT / "golden_pairs/pairs_train.csv",
+        "abs_train.csv": AUDIT_PIPELINE_ROOT / "abs_pairs/pairs_train.csv",
+        "abs_val.csv": AUDIT_PIPELINE_ROOT / "abs_pairs/pairs_val.csv",
+        "abs_test.csv": AUDIT_PIPELINE_ROOT / "abs_pairs/pairs_test.csv",
         "exam_key.csv": data / "golden_exam/golden_exam_key.csv",
         "exam.tsv": data / "golden_exam/golden_exam_readback.tsv",
         "retest_report.md": data / "golden_retest/retest_report.md",
@@ -156,7 +159,7 @@ def main() -> None:
     freeze = commands.add_parser("freeze")
     freeze.add_argument("--out", type=Path, required=True)
     freeze.add_argument("--data", type=Path, default=DATA)
-    freeze.add_argument("--m3", type=Path, default=ROOT / "audit/out/m3_pairs")
+    freeze.add_argument("--m3", type=Path, default=AUDIT_PIPELINE_ROOT / "m3_pairs")
     run = commands.add_parser("evaluate")
     run.add_argument("--snapshot", type=Path, required=True)
     run.add_argument("--scores", nargs="+", required=True)

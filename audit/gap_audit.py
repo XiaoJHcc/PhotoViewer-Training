@@ -11,12 +11,15 @@ import json
 import math
 import random
 import sqlite3
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 BUDGETS = (0.125, 0.25, 0.5)
 COS_BINS = (0.80, 0.88, 0.92, 0.95, 0.97, 0.98, 0.99, 1.01)
 
@@ -360,12 +363,12 @@ def _ndtri(probability: float) -> float:
 def main() -> int:
     """解析路径参数，逐 split 运行各审计节并写出 JSON/Markdown。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
-    parser.add_argument("--m3", type=Path, default=ROOT / "audit/out/m3_pairs_v2_20260924b")
-    parser.add_argument("--local", type=Path, default=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv")
-    parser.add_argument("--global-scores", type=Path, default=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv")
-    parser.add_argument("--features", type=Path, default=ROOT / "train/out/recovery_work/corrected_features.npz")
-    parser.add_argument("--out", type=Path, default=ROOT / "audit/out/gap_audit")
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
+    parser.add_argument("--m3", type=Path, default=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b")
+    parser.add_argument("--local", type=Path, default=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv")
+    parser.add_argument("--global-scores", type=Path, default=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv")
+    parser.add_argument("--features", type=Path, default=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz")
+    parser.add_argument("--out", type=Path, default=AUDIT_PIPELINE_ROOT / "gap_audit")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
 

@@ -12,6 +12,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "audit"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from photodb_paths import PHOTOS_DB  # noqa: E402
 from evaluation_protocol import digest, read_rows, write_json
 from supervision_ablation import load_features, scores_for
 
@@ -97,7 +99,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--m3", type=Path, required=True)
     parser.add_argument("--abs-pairs", type=Path, required=True)
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--batch-size", type=int, default=256)

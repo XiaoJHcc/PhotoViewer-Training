@@ -28,6 +28,8 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CACHE_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import binary_ranking, digest, write_json
 from golden_label_check import pair_rows, read_groups
@@ -590,20 +592,20 @@ def score_margin_correct(scores: np.ndarray, winner: np.ndarray, loser: np.ndarr
 def main() -> int:
     """执行迭代 1 成因分层审计、四臂三折三种子训练与预登记闸门评估。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cv-cache", type=Path, default=Path("D:/PhotoDB/dataset/cv-display-plane-v3-train-20261125"))
+    parser.add_argument("--cv-cache", type=Path, default=CACHE_ROOT / "cv-display-plane-v3-train-20261125")
     parser.add_argument(
-        "--foundation", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
+        "--foundation", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125"
     )
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
     inputs = argparse.Namespace(
-        photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
+        photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
         split_json=ROOT / "data/split-v2-20260924.json",
-        features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv",
+        features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv",
     )
     metadata, fingerprints_all, features, _ = rb.load_inputs(inputs)
     tiers_all = np.array([min(int(metadata[fp]["rating_raw"]), 3) for fp in fingerprints_all])

@@ -11,28 +11,31 @@ golden_pair_gen.py — 金标准 train 团 → 干净团内训练对（确信度
 输出 pairs_train.csv（schema 与 m3 对齐，ptype=golden）+ 报告；批3 用 --out 区分，
 合并 = 两个 csv 直接 concat（fingerprint 对级，天然不冲突）。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_pair_gen.py
-      [--star-dir D:/PhotoDB/dataset/golden_star3 --key .../golden_batch3_key.csv
-       --out Training/audit/out/golden_pairs/pairs_train_b3.csv]
+      [--star-dir ANNOTATION_ROOT/golden_star3 --key .../golden_batch3_key.csv
+       --out AUDIT_PIPELINE_ROOT/golden_pairs/pairs_train_b3.csv]
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import sys
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "audit" / "out" / "golden_pairs"
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT  # noqa: E402
+OUT = AUDIT_PIPELINE_ROOT / "golden_pairs"
 
 W_OF_GAP = {1: 0.5, 2: 1.0}          # ≥3 → 1.5
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="金标准 train 团 → 干净训练对")
-    ap.add_argument("--star-dir", default="D:/PhotoDB/dataset/golden_star2")
+    ap.add_argument("--star-dir", default=str(ANNOTATION_ROOT / "golden_star2"))
     ap.add_argument("--key", default=None, help="默认 <star-dir>/golden_batch2_key.csv")
     ap.add_argument("--out", default=str(OUT / "pairs_train.csv"))
     ap.add_argument("--report", default=None, help="默认 <out 同目录>/golden_pairs_report.md")

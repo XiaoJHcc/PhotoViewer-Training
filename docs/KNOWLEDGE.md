@@ -144,12 +144,14 @@
 
 ## 6. 现行活跃数据与特征缓存索引
 
-- **数据集库与姿态/团诊断**：`D:/PhotoDB/dataset/photos_dataset.db`（25,302 组星级/EXIF/CV/CLS/patch；库内 `model_id` 为 `dinov3_vits16_f32_518_v1`、`cv_grid_spec` 为 `cv_grid_v5_contrast`，训练输入以独立修复缓存为准，不假定库内已按 `display-plane-v3` 重提）。注意：`ILCE-6100` 相机 `0x940F` 块全零、无加速度计姿态角；`audit/out/clusters/` 存有全库 7,006 相似团 / 3,022 孤立照的历史划分（旧 `cos≥0.88` 阈值已过时，仅作诊断参考）。
-- **修复输入与预览**：`D:/PhotoDB/dataset/render518-display-plane-v3`（25,302 张修复 518 PNG 与 `corrected_features.npz`，指纹集合与 DB 相等、`metadata_sha256` 与 `photos.csv` 一致）；`D:/PhotoDB/dataset/preview1024-display-plane-v3-train-20261111`（train 12,894 张，长边 1024 保比预览）；`D:/PhotoDB/dataset/cv-display-plane-v3-train-20261125`（train 12,894 张原图 `[7,32,32]` CV）与 `D:/PhotoDB/dataset/cv-preview1024-display-plane-v3-val-20261126`（val 5,437 张原图 CV + 1024 保比预览）。
-- **`native-foundation-v1`**：`-train-20261125`（12,894 张）与 `-val-20261126`（5,437 张）；原生 `24×36`/`36×24` DINOv3-S fp32 分块，含 `frame_roll`、`h_tilt`、`v_asym_lean` 与 LSD 直线几何（`train/extract_native_foundation.py`）。
-- **`native-clip-vitl14-v1-train-20261127`**：train 12,894 张，保画幅三视野 + 等比补边双镜像 `CLIP-L/14`（`train/extract_native_clip_mv.py`）。
-- **`native-siglip2-so400m-v1-train-20261128`**：train 12,894 张，原生 `384×576` 双分辨率（`256` / `864` 格）镜像 `SigLIP 2 So400M NaFlex`；本地权重 `D:/PhotoDB/dataset/models/siglip2-so400m-patch16-naflex`（`train/extract_native_siglip2.py`）。
-- **分数与分支缓存**：`train/out/iter7_siglip2_naflex_20261128/`（`report.json`、`oof_iter7_probs.npz`、`iter7_branch_cache.npz`）；同源阶段产物在 `train/out/iter{1,2b,3,4,4_1,4_2,5,6a,6b,6c,6d,6_combined}_*/`。
-- **patch 与隐状态**：`D:/PhotoDB/dataset/patches-display-plane-v3-dinov3s-20261111`（train+val，与产品 ONNX 逐 token `cos ≥0.9999`）；`native-mid-l8-v1-train-20261127`（前段 8 层双镜像隐状态，逐 token 一致 `0.99999976`）；`partition-graphs-v1-train-20261125`（离散图对照，留备诊断）。
-- **本地权重缓存与下载环境**：ModelScope 本地缓存 `~/.cache/modelscope/hub/models/facebook/dinov3-vit{s,l}16-pretrain-lvd1689m` 与 `AI-ModelScope/clip-vit-large-patch14`；HuggingFace 镜像使用 `HF_ENDPOINT=https://hf-mirror.com`，Windows git 克隆偶发 TLS 失败时用 `git -c http.sslBackend=schannel`。
-- **外部对照目录**：`D:/PhotoDB/dataset/models/FG-IAA` + `models/fgaesq/FGAesQ.pt`、`dataset/external/FGAesthetics`（裁剪子集与标签，已判无可迁移增量，见 §5 ③）；外部开源构图模型/集（`PhotoFramer` Qwen2.5-VL-7B、CADB/GAICD）需网盘手动获取，当前未入本地。
+> 路径以本机资产根 `PHOTODB_ROOT` 为基准（路径与资产分类契约 → [../data/README.md](../data/README.md)）。
+
+- **数据集库与姿态/团诊断**：`derived/database/photos_dataset.db`（25,302 组星级/EXIF/CV/CLS/patch；库内 `model_id` 为 `dinov3_vits16_f32_518_v1`、`cv_grid_spec` 为 `cv_grid_v5_contrast`，训练输入以独立修复缓存为准，不假定库内已按 `display-plane-v3` 重提）。注意：`ILCE-6100` 相机 `0x940F` 块全零、无加速度计姿态角；`derived/pipeline/audit/clusters/` 存有全库 7,006 相似团 / 3,022 孤立照的历史划分（旧 `cos≥0.88` 阈值已过时，仅作诊断参考）。
+- **修复输入与预览**：`derived/caches/render518-display-plane-v3`（25,302 张修复 518 PNG 与 `corrected_features.npz`，指纹集合与 DB 相等、`metadata_sha256` 与 `photos.csv` 一致）；`derived/caches/preview1024-display-plane-v3-train-20261111`（train 12,894 张，长边 1024 保比预览）；`derived/caches/cv-display-plane-v3-train-20261125`（train 12,894 张原图 `[7,32,32]` CV）与 `derived/caches/cv-preview1024-display-plane-v3-val-20261126`（val 5,437 张原图 CV + 1024 保比预览）。
+- **`native-foundation-v1`**：`derived/caches/native-foundation-v1-train-20261125`（12,894 张）与 `derived/caches/native-foundation-v1-val-20261126`（5,437 张）；原生 `24×36`/`36×24` DINOv3-S fp32 分块，含 `frame_roll`、`h_tilt`、`v_asym_lean` 与 LSD 直线几何（`train/extract_native_foundation.py`）。
+- **`native-clip-vitl14-v1-train-20261127`**：`derived/caches/` 下同名目录，train 12,894 张，保画幅三视野 + 等比补边双镜像 `CLIP-L/14`（`train/extract_native_clip_mv.py`）。
+- **`native-siglip2-so400m-v1-train-20261128`**：`derived/caches/` 下同名目录，train 12,894 张，原生 `384×576` 双分辨率（`256` / `864` 格）镜像 `SigLIP 2 So400M NaFlex`；本地权重 `references/models/siglip2-so400m-patch16-naflex`（`train/extract_native_siglip2.py`）。
+- **分数与分支缓存**：`derived/pipeline/train/iter7_siglip2_naflex_20261128/`（`report.json`、`oof_iter7_probs.npz`、`iter7_branch_cache.npz`）；同源阶段产物在 `derived/pipeline/train/iter{1,2b,3,4,4_1,4_2,5,6a,6b,6c,6d,6_combined}_*/`。
+- **patch 与隐状态**：`derived/caches/patches-display-plane-v3-dinov3s-20261111`（train+val，与产品 ONNX 逐 token `cos ≥0.9999`）；`derived/caches/native-mid-l8-v1-train-20261127`（前段 8 层双镜像隐状态，逐 token 一致 `0.99999976`）；`derived/caches/partition-graphs-v1-train-20261125`（离散图对照，留备诊断）。
+- **本地权重缓存与下载环境**：ModelScope 工具自管缓存留在 `Path.home()` 标准缓存位置（`modelscope/hub/models/facebook/dinov3-vit{s,l}16-pretrain-lvd1689m` 与 `AI-ModelScope/clip-vit-large-patch14`）；HuggingFace 镜像使用 `HF_ENDPOINT=https://hf-mirror.com`，Windows git 克隆偶发 TLS 失败时用 `git -c http.sslBackend=schannel`。
+- **外部对照目录**：`references/models/FG-IAA` 与 `references/models/fgaesq/FGAesQ.pt`、`references/datasets/FGAesthetics`（裁剪子集与标签，已判无可迁移增量，见 §5 ③）；外部开源构图模型/集（`PhotoFramer` Qwen2.5-VL-7B、CADB/GAICD）需网盘手动获取，当前未入本地。

@@ -25,9 +25,10 @@ from torch.utils.data import DataLoader, Dataset
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, MODEL_ROOT  # noqa: E402
 from evaluation_protocol import digest
 
-MODEL_ROOT = Path("D:/PhotoDB/dataset/models")
 DEFAULT_REPO = MODEL_ROOT / "FG-IAA/FGAesQ_Inference"
 DEFAULT_WEIGHTS = MODEL_ROOT / "fgaesq/FGAesQ.pt"
 
@@ -123,7 +124,7 @@ def provenance(repo: Path, weights: Path) -> dict:
 def main() -> int:
     """核验预览完成闸后逐图 K 次抽样打分，写 scores.npz / draws.npz / manifest.json。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--photos", type=Path, default=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv")
+    parser.add_argument("--photos", type=Path, default=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv")
     parser.add_argument("--previews", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--repo", type=Path, default=DEFAULT_REPO)

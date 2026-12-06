@@ -18,7 +18,7 @@ feature_probe.py — DINOv3 增强制式线性探针（Plan-3-1 §1.2 / §1.5，
 
 用法：
     Training/.venv/Scripts/python.exe Training/probes/feature_probe.py \
-        --db D:/PhotoDB/dataset/photos_dataset.db --no-tsne
+        --db <PhotoDB 库路径> --no-tsne
 """
 from __future__ import annotations
 
@@ -31,6 +31,10 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import PHOTOS_DB, PROBES_PIPELINE_ROOT  # noqa: E402
 
 MODEL_ID_ORIG = "dinov3_vits16_f32_518_v1"
 FEATURE_DIM = 384      # 仅 patch 池化路径用（ViT-S）；CLS 维度按库内实测（梯2 ViT-L=1024）
@@ -869,13 +873,13 @@ def run_event_regime(samples: list[Sample], args) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="DINOv3 增强制式线性探针 (Plan-3-1 §1.2，段级 split 版)")
-    ap.add_argument("--db", default="D:/PhotoDB/dataset/photos_dataset.db")
+    ap.add_argument("--db", default=str(PHOTOS_DB))
     ap.add_argument("--model-id", default=MODEL_ID_ORIG)
     ap.add_argument("--enh-model", default=None,
                     help="增强 model_id；缺省则从库自动发现（非原片的那行）")
     ap.add_argument("--thresholds", default="0.55,0.65,0.75",
                     help="（仅 --group-report 用）逗号分隔的相似度门槛列表")
-    ap.add_argument("--out", default="Training/probes/out")
+    ap.add_argument("--out", default=str(PROBES_PIPELINE_ROOT / "out"))
     ap.add_argument("--fp-split", action="store_true",
                     help="[deprecated] 旧指纹级 split 开关，已被 --split 取代，保留仅为兼容旧调用不报错")
     ap.add_argument("--min-rating", type=int, default=0,

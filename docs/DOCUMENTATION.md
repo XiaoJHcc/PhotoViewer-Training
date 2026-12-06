@@ -27,7 +27,7 @@
 | [archive/historical-trials.md](archive/historical-trials.md) & [analysis-story.md](analysis-story.md) | 冻结归档 | 写入即冻结 | 历史试错、负向消融细账、早期口径纠偏、初探期阶段转折；默认不加载 |
 | [reviews/](reviews/) | 冻结·带日期 | 写入后即冻结 | 阶段审查类文档唯一合法位置 |
 | [../plans/](../plans/) | 计划档案 | 已冻结 | 宪法与契约册历史档案 |
-| [../data/](../data/) | 数据契约 | schema/批次变化时 | 数据集库 schema 契约与入库批次台账 |
+| [../data/](../data/) | 数据契约 | schema/路径/批次变化时 | 数据集库 schema、资产根与路径分类、入库批次台账 |
 
 ## 2. 核心文档边界
 

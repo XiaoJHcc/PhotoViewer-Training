@@ -1,7 +1,7 @@
 """
 golden_star_readback.py — 标星读回：组内最高星 = 用户选择 → 生成答卷 + 判决报告
 
-读取 D:/PhotoDB/dataset/golden_star/ 中用户标星后的照片（内嵌 XMP 与 .xmp sidecar 两通路，
+读取 ANNOTATION_ROOT/golden_star/ 中用户标星后的照片（内嵌 XMP 与 .xmp sidecar 两通路，
 取 max——这是**标注读回**，要接住用户写到任一载体的评分；数据集入库的 rating 快照只认文件
 自身内嵌 XMP，见 docs/REQUIREMENTS.md §2）：
   - 组内最高星 >0 且唯一 → 胜者 = 该匿名位；
@@ -13,7 +13,7 @@ golden_star_readback.py — 标星读回：组内最高星 = 用户选择 → �
   - golden_clusters/golden_clusters_answers.tsv（与 golden_cluster_eval.py 兼容的答卷）
   - 控制台判决 1：用户盲选 vs 锦标赛团顶一致率（标签噪声实测；仅"有唯一胜者"组参与）
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_star_readback.py
 """
 from __future__ import annotations
@@ -25,8 +25,10 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-STAR_DIR = Path("D:/PhotoDB/dataset/golden_star")
-GC_DIR = Path("D:/PhotoDB/dataset/golden_clusters")
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT  # noqa: E402
+STAR_DIR = ANNOTATION_ROOT / "golden_star"
+GC_DIR = ANNOTATION_ROOT / "golden_clusters"
 KEY = GC_DIR / "golden_clusters_key.csv"
 
 PAT_ELEM = re.compile(rb"<xmp:Rating>([-0-9]+)</xmp:Rating>")
@@ -128,7 +130,7 @@ def main() -> int:
     print(f"用户星级分布: {dict(sorted(dist.items()))}")
     print(f"\n[OK] 明细 {star_dir / 'golden_star_readback.tsv'} + 答卷 {out_answers}")
     print("下一步：PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_cluster_eval.py "
-          "--scores ens=Training/train/out/m8_best/scores_ens.csv")
+          "--scores ens=TRAIN_PIPELINE_ROOT/m8_best/scores_ens.csv")
     return 0
 
 

@@ -22,6 +22,8 @@ from threadpoolctl import threadpool_limits
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 from evaluation_protocol import (RATING_VERSION, budget_metrics, digest, load_scores,
                                  ranking_metrics, rating_metrics, read_rows, write_json)
 from split_eval import summarize_budget
@@ -187,11 +189,11 @@ def render_report(result: dict) -> str:
 def main() -> int:
     """核验输入、执行事件三折小头训练并冻结参数，只评 val，保存系数、分数与证据哈希。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--photos", type=Path, default=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv")
+    parser.add_argument("--photos", type=Path, default=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv")
     parser.add_argument("--split-json", type=Path, default=ROOT / "data/split-v2-20260924.json")
-    parser.add_argument("--features", type=Path, default=ROOT / "train/out/recovery_work/corrected_features.npz")
-    parser.add_argument("--local", type=Path, default=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv")
-    parser.add_argument("--global-scores", type=Path, default=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv")
+    parser.add_argument("--features", type=Path, default=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz")
+    parser.add_argument("--local", type=Path, default=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv")
+    parser.add_argument("--global-scores", type=Path, default=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--weighting", choices=("event", "event_class"), default="event")
     args = parser.parse_args()

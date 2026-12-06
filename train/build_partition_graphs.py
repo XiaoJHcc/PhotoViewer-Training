@@ -25,6 +25,8 @@ import torch.nn.functional as F
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import CACHE_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 from evaluation_protocol import digest, write_json
 
 MAX_ISLANDS = 8
@@ -271,13 +273,13 @@ def main() -> int:
     """批量构建全量 train 多尺度 24 节点图缓存并写出身份校验文件。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--foundation", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
+        "--foundation", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125"
     )
     parser.add_argument(
-        "--packed-cv", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/packed_cv_train.npz"
+        "--packed-cv", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/packed_cv_train.npz"
     )
     parser.add_argument("--batch", type=int, default=256)
-    parser.add_argument("--out", type=Path, default=Path("D:/PhotoDB/dataset/partition-graphs-v1-train-20261125"))
+    parser.add_argument("--out", type=Path, default=CACHE_ROOT / "partition-graphs-v1-train-20261125")
     args = parser.parse_args()
 
     found_fps = json.loads((args.foundation / "fingerprints.json").read_text(encoding="utf-8"))

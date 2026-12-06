@@ -30,7 +30,7 @@ v2 是开发划分，不是完全未接触的终考；旧考卷只做回归，�
                       无 tie 残留、derived 全清洁、无重复杂糅断言）
     split.json        事件 → split 映射
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/m3_pair_gen.py \
         --split-json Training/data/split-v2-20260924.json \
         --derived-splits train
@@ -48,15 +48,17 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "probes"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, PHOTOS_DB  # noqa: E402
 from feature_probe import _cv_aggregate, l2_normalize, pairwise_cv_distance  # noqa: E402
 
-DB_DEFAULT = "D:/PhotoDB/dataset/photos_dataset.db"
-CLUSTERS_DEFAULT = "D:/Git/PhotoViewer/Training/audit/out/clusters/clusters.csv"
-LATENT_CLEAN_DEFAULT = "D:/Git/PhotoViewer/Training/audit/out/m2_offset_clean/latent_scores.csv"
-POOL_KEY_DEFAULT = "D:/PhotoDB/dataset/m2_pool_key.csv"
-POOL_TSV_DEFAULT = "D:/PhotoDB/dataset/m2_pool_ratings.tsv"
-ABS_KEY_DEFAULT = "D:/PhotoDB/dataset/abs_set_key.csv"
-ABS_TSV_DEFAULT = "D:/PhotoDB/dataset/abs_set_ratings.tsv"
+DB_DEFAULT = str(PHOTOS_DB)
+CLUSTERS_DEFAULT = str(AUDIT_PIPELINE_ROOT / "clusters/clusters.csv")
+LATENT_CLEAN_DEFAULT = str(AUDIT_PIPELINE_ROOT / "m2_offset_clean/latent_scores.csv")
+POOL_KEY_DEFAULT = str(ANNOTATION_ROOT / "m2_pool_key.csv")
+POOL_TSV_DEFAULT = str(ANNOTATION_ROOT / "m2_pool_ratings.tsv")
+ABS_KEY_DEFAULT = str(ANNOTATION_ROOT / "abs_set_key.csv")
+ABS_TSV_DEFAULT = str(ANNOTATION_ROOT / "abs_set_ratings.tsv")
 MODEL_ORIG = "dinov3_vits16_f32_518_v1"
 
 TEST_EVENTS = ["2026-3-14 茶博", "2026-4-19 虎跑", "2026-4-25 良渚版本"]
@@ -94,7 +96,7 @@ def load_all(args):
             for r in csv.DictReader(open(args.clusters, encoding="utf-8-sig"))}
     lat = {r["fingerprint"]: (float(r["b_seg"]), float(r["score"]))
            for r in csv.DictReader(open(args.latent_clean, encoding="utf-8-sig"))}
-    conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(args.db).as_posix()}?mode=ro", uri=True)
     try:
         meta = {fp: dict(time=ct, rating=int(r), cv=_cv_aggregate(cv_blob),
                          ret=int(rt or 0))
@@ -284,7 +286,7 @@ def main() -> int:
     ap.add_argument("--pool-tsv", default=POOL_TSV_DEFAULT)
     ap.add_argument("--abs-key", default=ABS_KEY_DEFAULT)
     ap.add_argument("--abs-tsv", default=ABS_TSV_DEFAULT)
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "out" / "m3_pairs"))
+    ap.add_argument("--out", default=str(AUDIT_PIPELINE_ROOT / "m3_pairs"))
     ap.add_argument("--split-json", default=None,
                     help="事件级 train/val/test 配置；不传则沿用脚本内旧 split")
     ap.add_argument("--derived-splits", nargs="+", choices=("train", "val", "test"), default=None,

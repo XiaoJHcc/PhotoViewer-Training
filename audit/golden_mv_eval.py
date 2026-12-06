@@ -13,9 +13,9 @@ Copeland 多数序（对级多数投票 → 得分排序），考"模型 vs 干�
   - 前二 = 模型所选 ∈ Copeland 前二级；
   - 对照列报"单轮盲选 vs 多数决"的人类一致性（单轮距干净真值有多远）。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_mv_eval.py
-      --scores ens=Training/train/out/m8_best/scores_ens.csv ...
+      --scores ens=TRAIN_PIPELINE_ROOT/m8_best/scores_ens.csv ...
 """
 from __future__ import annotations
 
@@ -29,10 +29,12 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT  # noqa: E402
 from golden_star_readback import read_rating  # noqa: E402
 
-EXAM_DIR = Path("D:/PhotoDB/dataset/golden_exam")
-RETEST_DIR = Path("D:/PhotoDB/dataset/golden_retest")
+EXAM_DIR = ANNOTATION_ROOT / "golden_exam"
+RETEST_DIR = ANNOTATION_ROOT / "golden_retest"
 
 
 def load_rounds():

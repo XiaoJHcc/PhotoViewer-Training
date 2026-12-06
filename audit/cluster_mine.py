@@ -33,6 +33,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "probes"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, PHOTOS_DB  # noqa: E402
 from feature_probe import l2_normalize, split_segments          # noqa: E402
 from datetime import datetime                                    # noqa: E402
 
@@ -40,7 +42,7 @@ MODEL_ORIG = "dinov3_vits16_f32_518_v1"     # 场景内容视图用原片 CLS（
 
 
 def load_photos(db_path: str):
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(db_path).as_posix()}?mode=ro", uri=True)
     try:
         rows = [(fp, int(r), datetime.fromisoformat(str(ct)), str(ev or ""))
                 for fp, r, ct, ev in conn.execute(
@@ -176,11 +178,11 @@ def audit_abs_set(records: list[dict], key_path: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--db", default="D:/PhotoDB/dataset/photos_dataset.db")
+    ap.add_argument("--db", default=str(PHOTOS_DB))
     ap.add_argument("--gap", type=float, default=10.0)
     ap.add_argument("--thr", type=float, default=0.88)
-    ap.add_argument("--abs-set-key", default="D:/PhotoDB/dataset/abs_set_key.csv")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "out" / "clusters"))
+    ap.add_argument("--abs-set-key", default=str(ANNOTATION_ROOT / "abs_set_key.csv"))
+    ap.add_argument("--out", default=str(AUDIT_PIPELINE_ROOT / "clusters"))
     args = ap.parse_args()
 
     rows, feats = load_photos(args.db)

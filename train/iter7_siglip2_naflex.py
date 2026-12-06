@@ -29,6 +29,8 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, CACHE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 from evaluation_protocol import budget_metrics, digest, write_json
 from split_eval import summarize_budget
 from within_scene_audit import band_accuracy
@@ -125,38 +127,38 @@ def main() -> int:
     """执行 SigLIP2 单变量、分带诊断、同段光影与融合开 val 闸门判定。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--foundation", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
+        "--foundation", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125"
     )
     parser.add_argument(
         "--native-siglip2",
         type=Path,
-        default=Path("D:/PhotoDB/dataset/native-siglip2-so400m-v1-train-20261128"),
+        default=CACHE_ROOT / "native-siglip2-so400m-v1-train-20261128",
     )
     parser.add_argument(
-        "--packed-cv", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/packed_cv_train.npz"
+        "--packed-cv", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/packed_cv_train.npz"
     )
     parser.add_argument(
         "--iter3-branch-cache",
         type=Path,
-        default=ROOT / "train/out/iter3_tournament_and_fusion_20261125/branch_cache.npz",
+        default=TRAIN_PIPELINE_ROOT / "iter3_tournament_and_fusion_20261125/branch_cache.npz",
     )
     parser.add_argument(
-        "--iter4-dir", type=Path, default=ROOT / "train/out/iter4_1_bokeh_deconfound_20261126"
+        "--iter4-dir", type=Path, default=TRAIN_PIPELINE_ROOT / "iter4_1_bokeh_deconfound_20261126"
     )
     parser.add_argument(
-        "--iter6b-dir", type=Path, default=ROOT / "train/out/iter6b_native_clip_20261127"
+        "--iter6b-dir", type=Path, default=TRAIN_PIPELINE_ROOT / "iter6b_native_clip_20261127"
     )
     parser.add_argument(
         "--iter6-combined-dir",
         type=Path,
-        default=ROOT / "train/out/iter6_combined_audit_20261128",
+        default=TRAIN_PIPELINE_ROOT / "iter6_combined_audit_20261128",
     )
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument(
         "--out",
         type=Path,
-        default=ROOT / "train/out/iter7_siglip2_naflex_20261128",
+        default=TRAIN_PIPELINE_ROOT / "iter7_siglip2_naflex_20261128",
     )
     args = parser.parse_args()
 

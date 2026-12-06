@@ -26,6 +26,8 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, CACHE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import RATING_VERSION, binary_ranking, digest, ranking_metrics, write_json
 from iter1_tech_factor import (
@@ -242,27 +244,27 @@ def main() -> int:
     """执行迭代 3 冻结架构在 v2 val 四事件上的单次正式评估与全协议报告导出。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--train-foundation", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
+        "--train-foundation", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125"
     )
     parser.add_argument(
-        "--train-packed-cv", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/packed_cv_train.npz"
+        "--train-packed-cv", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/packed_cv_train.npz"
     )
     parser.add_argument(
-        "--val-cv-cache", type=Path, default=Path("D:/PhotoDB/dataset/cv-preview1024-display-plane-v3-val-20261126")
+        "--val-cv-cache", type=Path, default=CACHE_ROOT / "cv-preview1024-display-plane-v3-val-20261126"
     )
     parser.add_argument(
-        "--val-foundation", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-val-20261126")
+        "--val-foundation", type=Path, default=CACHE_ROOT / "native-foundation-v1-val-20261126"
     )
     parser.add_argument(
-        "--iter1-oof", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/oof_tech_scores.npz"
+        "--iter1-oof", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/oof_tech_scores.npz"
     )
     parser.add_argument(
-        "--iter2b-oof", type=Path, default=ROOT / "train/out/iter2b_soft_slot_comp_20261125/oof_soft_slot_scores.npz"
+        "--iter2b-oof", type=Path, default=TRAIN_PIPELINE_ROOT / "iter2b_soft_slot_comp_20261125/oof_soft_slot_scores.npz"
     )
     parser.add_argument(
-        "--iter3-oof", type=Path, default=ROOT / "train/out/iter3_tournament_and_fusion_20261125/oof_iter3_probs.npz"
+        "--iter3-oof", type=Path, default=TRAIN_PIPELINE_ROOT / "iter3_tournament_and_fusion_20261125/oof_iter3_probs.npz"
     )
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
     parser.add_argument("--branch-cache", type=Path, default=None, help="可选复用已算好的 val 分支预测 npz")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -270,11 +272,11 @@ def main() -> int:
     started = time.monotonic()
     threadpool_limits(2)
     inputs = argparse.Namespace(
-        photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
+        photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
         split_json=ROOT / "data/split-v2-20260924.json",
-        features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv",
+        features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv",
     )
     metadata, fps_all, features, references = rb.load_inputs(inputs)
     split_cfg = json.loads(inputs.split_json.read_text(encoding="utf-8"))
@@ -351,7 +353,7 @@ def main() -> int:
     times_tr = np.array([times_map[fp] for fp in train_fps], dtype=np.float64)
     times_val = np.array([times_map[fp] for fp in val_fps], dtype=np.float64)
 
-    conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(args.db).as_posix()}?mode=ro", uri=True)
     ret_map = dict(conn.execute("SELECT fingerprint, COALESCE(is_retouched, 0) FROM photos").fetchall())
     conn.close()
     retouched_val = np.array([int(ret_map.get(fp, 0)) for fp in val_fps], dtype=np.int32)

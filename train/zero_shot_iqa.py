@@ -23,6 +23,8 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT  # noqa: E402
 from evaluation_protocol import digest
 
 MODELS = ("musiq-ava", "topiq_iaa", "nima", "laion_aes", "topiq_nr", "musiq", "clipiqa+", "liqe")
@@ -52,7 +54,7 @@ def load_preview(cache: Path, fingerprint: str) -> torch.Tensor:
 def main() -> int:
     """核验预览缓存完成闸后逐模型逐张打分，记录权重/实现/输入哈希，支持续跑。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--photos", type=Path, default=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv")
+    parser.add_argument("--photos", type=Path, default=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv")
     parser.add_argument("--previews", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--splits", nargs="+", default=["train"])

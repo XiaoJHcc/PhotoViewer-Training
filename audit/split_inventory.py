@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import sqlite3
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -13,6 +14,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from evaluation_protocol import digest, read_rows, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CACHE_ROOT, PHOTOS_DB  # noqa: E402
 
 
 def inventory(database: Path, photos_path: Path, data: Path) -> tuple[list[dict], dict]:
@@ -57,8 +60,8 @@ def inventory(database: Path, photos_path: Path, data: Path) -> tuple[list[dict]
 
 def contact_sheets(by_event: dict, renders: Path, output: Path) -> None:
     """每事件按时间抽十二个不同团的中间成员，生成四事件一页的概览。"""
-    font = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 18)
-    small = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 12)
+    font = ImageFont.truetype("msyh.ttc", 18)
+    small = ImageFont.truetype("msyh.ttc", 12)
     events = sorted(by_event)
     index_rows = []
     for page_start in range(0, len(events), 4):
@@ -127,18 +130,18 @@ def near_duplicates(database: Path, photos_path: Path, output: Path, threshold: 
 def main() -> None:
     """读取盘点参数，输出事件报告、图片概览和可选的近重复筛查。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=Path("D:/PhotoDB/dataset"))
-    parser.add_argument("--photos", type=Path, default=ROOT / "audit/out/m3_pairs/photos.csv")
+    parser.add_argument("--data", type=Path, default=ANNOTATION_ROOT)
+    parser.add_argument("--photos", type=Path, default=AUDIT_PIPELINE_ROOT / "m3_pairs/photos.csv")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--near-duplicates", action="store_true")
     parser.add_argument("--near-threshold", type=float, default=0.995)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
-    database = args.data / "photos_dataset.db"
+    database = PHOTOS_DB
     profiles, by_event = inventory(database, args.photos, args.data)
     write_json(args.out / "inventory.json", {"events": profiles, "photos_sha256": digest(args.photos),
                "selection": "事件与时间均匀概览，不读取模型预测；题材为人工概览待确认项"})
-    contact_sheets(by_event, args.data / "render518", args.out)
+    contact_sheets(by_event, CACHE_ROOT / "render518", args.out)
     if args.near_duplicates:
         near_duplicates(database, args.photos, args.out, args.near_threshold)
     print(f"盘点完成: {len(profiles)} 事件 -> {args.out}", flush=True)

@@ -7,9 +7,9 @@ LAION 美学头是为美学打分而生的外部先验（AVA + SAC + LOGOS 上�
   - 若它也落在 0.55-0.62 → 瓶颈不在 backbone 先验，而在监督结构/任务难度；
   - 若显著更高 → 先验重要，特征更换或蒸馏值得重议。
 
-产物：train/out/m7_extprobe/{scores.csv, m7_report.md}
+产物：TRAIN_PIPELINE_ROOT/m7_extprobe/{scores.csv, m7_report.md}
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv-gpu/Scripts/python.exe Training/train/m7_extprobe.py
 """
 from __future__ import annotations
@@ -23,12 +23,15 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import MODEL_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 from m4_baseline import ABS_KEY_DEFAULT, ABS_TSV_DEFAULT, M3_DIR_DEFAULT, evaluate, load_pairs, load_photos  # noqa: E402
 from m5_lora import CACHE_DEFAULT, cos_strata  # noqa: E402
 
 CLIP_MS = "AI-ModelScope/clip-vit-large-patch14"
-LAION_HEAD = "D:/PhotoDB/dataset/models/sac_logos_ava1-l14-linearMSE.pth"
-OUT_DEFAULT = "Training/train/out/m7_extprobe"
+LAION_HEAD = str(MODEL_ROOT / "sac_logos_ava1-l14-linearMSE.pth")
+OUT_DEFAULT = str(TRAIN_PIPELINE_ROOT / "m7_extprobe")
 
 
 def load_clip(device):
@@ -73,7 +76,7 @@ def main() -> int:
     model, proc = load_clip(device)
     head = load_laion_head(device)
 
-    fps, _X, metas = load_photos(M3_DIR_DEFAULT, "D:/PhotoDB/dataset/photos_dataset.db",
+    fps, _X, metas = load_photos(M3_DIR_DEFAULT, str(PHOTOS_DB),
                                  "dinov3_vits16_f32_518_v1+clhe2.0ycc1.0")
     meta_by_fp = dict(zip(fps, metas))
     scores = np.zeros(len(fps), dtype=np.float32)

@@ -33,11 +33,13 @@ from torch.utils.data import DataLoader, Dataset
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, CACHE_ROOT, TEMP_ROOT  # noqa: E402
 from evaluation_protocol import digest, write_json
 from extract_native_foundation import MEAN, STD, sha256_bytes, target_dino_size
 
 DEFAULT_MODEL_DIR = Path.home() / ".cache/modelscope/hub/models/facebook/dinov3-vitl16-pretrain-lvd1689m"
-DEFAULT_OUT = Path("C:/Temp/photoviewer_train_cache/native-vitl16-v1-train")
+DEFAULT_OUT = TEMP_ROOT / "native-vitl16-v1-train"
 HIDDEN_SIZE = 1024
 PATCH_SIZE = 16
 NUM_REGISTER_TOKENS = 4
@@ -138,9 +140,9 @@ def unit_rows(values: torch.Tensor) -> torch.Tensor:
 def main() -> int:
     """按原生网格桶批量前向 DINOv3-L/16，落盘单位化 patch 与正/镜像 CLS。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sources", type=Path, default=ROOT / "audit/out/zero_shot_20261111/train_sources.json")
-    parser.add_argument("--previews", type=Path, default=Path("D:/PhotoDB/dataset/preview1024-display-plane-v3-train-20261111"))
-    parser.add_argument("--ref-vits", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125"))
+    parser.add_argument("--sources", type=Path, default=AUDIT_PIPELINE_ROOT / "zero_shot_20261111/train_sources.json")
+    parser.add_argument("--previews", type=Path, default=CACHE_ROOT / "preview1024-display-plane-v3-train-20261111")
+    parser.add_argument("--ref-vits", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125")
     parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
     parser.add_argument("--long-edge", type=int, default=576)
     parser.add_argument("--batch", type=int, default=24)

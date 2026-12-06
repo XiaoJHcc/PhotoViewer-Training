@@ -15,12 +15,12 @@ backbone 本身（LoRA 注入每层 attention q/k/v/o_proj），用 M3 训练对
 评估：桩 net 喂 m4_baseline.evaluate → 同一份报告（对级按类/按Δ、段内 top-1、
     段内 Spearman、recall@12.5% ×2、0-5 容差三层、abs 涌现代理）。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv-gpu/Scripts/python.exe Training/train/m5_lora.py --smoke
     PYTHONUTF8=1 Tools/.venv-gpu/Scripts/python.exe Training/train/m5_lora.py --epochs 3
 
 2026-07-28 增量臂（A1/A2/A3；结论与负知识见 docs/KNOWLEDGE.md，标注资产见 docs/ANNOTATIONS.md）：
-    --w-abs 1.0        A1：盲评绝对对（audit/out/abs_pairs，~2 万对胜者在前）入训
+    --w-abs 1.0        A1：盲评绝对对（AUDIT_PIPELINE_ROOT/abs_pairs，~2 万对胜者在前）入训
     --seed 1           A2：多种子（默认 0）
     --full-ft --lr-full 1e-5   A3：全量微调容量臂（不注 LoRA）
 """
@@ -37,16 +37,19 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, CACHE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 from m4_baseline import ABS_KEY_DEFAULT, ABS_TSV_DEFAULT, M3_DIR_DEFAULT, evaluate, load_pairs, load_photos  # noqa: E402
 
-CACHE_DEFAULT = "D:/PhotoDB/dataset/render518"
+CACHE_DEFAULT = str(CACHE_ROOT / "render518")
 MID_DEFAULT = os.path.expanduser(
     "~/.cache/modelscope/hub/models/facebook/dinov3-vits16-pretrain-lvd1689m")
 
 # 水平度 CV 网格增量（2026-08-05 水平度专项资产；仅 cvfuse 头使用）：
 # EXIF 横滚（--dump-accel 导出，ILCE-6100 无数据靠 valid 通道标记）+ CV 地平线检测。
-ACCEL_CSV = "D:/PhotoDB/dataset/accel_export.csv"
-CV_HORIZON_CSV = str(Path(__file__).resolve().parent.parent / "audit" / "out" / "horizon"
+ACCEL_CSV = str(CACHE_ROOT / "accel_export.csv")
+CV_HORIZON_CSV = str(AUDIT_PIPELINE_ROOT / "horizon"
                      / "cv_horizon_full.csv")
 CV_BASE_CHANNELS = 8          # DB cv_grid 原生：7 标量 + 逐格 NaN 比例掩码
 CV_HZ_CHANNELS = 4            # 水平度增量：exif_err / exif_valid / cv_err / cv_conf
@@ -306,7 +309,7 @@ def load_cv_grids(db, fps):
 
     exif_hz, cv_hz = _load_hz()
     print(f"水平度通道: EXIF 横滚 {len(exif_hz)} 张 · CV 地平线 {len(cv_hz)} 张", flush=True)
-    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
     try:
         raw = {fp: blob for fp, blob in conn.execute("SELECT fingerprint, cv_grid FROM photos")}
     finally:
@@ -433,7 +436,7 @@ def main() -> int:
     ap.add_argument("--mid", default=MID_DEFAULT, help="ViT-S 权重路径（ModelScope 缓存）")
     ap.add_argument("--abs-key", default=ABS_KEY_DEFAULT)
     ap.add_argument("--abs-tsv", default=ABS_TSV_DEFAULT)
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "out" / "m5_lora"))
+    ap.add_argument("--out", default=str(TRAIN_PIPELINE_ROOT / "m5_lora"))
     ap.add_argument("--epochs", type=int, default=EPOCHS)
     ap.add_argument("--batch-pairs", type=int, default=BATCH_PAIRS)
     ap.add_argument("--workers", type=int, default=6)
@@ -447,14 +450,14 @@ def main() -> int:
     ap.add_argument("--any-top", action="store_true", help="E6：window 对只留至少一端团顶（剔双落败者/双非顶）")
     ap.add_argument("--seed", type=int, default=SEED, help="A2 多种子臂：torch/np/loader 种子")
     ap.add_argument("--w-abs", type=float, default=0.0,
-                    help="A1：盲评绝对对权重乘子（0=关；载入 audit/out/abs_pairs/pairs_train.csv）")
+                    help="A1：盲评绝对对权重乘子（0=关；载入 AUDIT_PIPELINE_ROOT/abs_pairs/pairs_train.csv）")
     ap.add_argument("--abs-min-d", type=int, default=1,
                     help="A1：abs 对最小 |Δrating|（2=只留硬差异区，舍入噪声对不入训）")
     ap.add_argument("--w-golden", type=float, default=0.0,
-                    help="金标准批2 干净团内对权重乘子（0=关；载入 audit/out/golden_pairs/pairs_train.csv）")
+                    help="金标准批2 干净团内对权重乘子（0=关；载入 AUDIT_PIPELINE_ROOT/golden_pairs/pairs_train.csv）")
     ap.add_argument("--golden-pairs",
-                    default=str(Path(__file__).resolve().parent.parent / "audit" / "out" / "golden_pairs"))
-    ap.add_argument("--abs-pairs", default=str(Path(__file__).resolve().parent.parent / "audit" / "out" / "abs_pairs"))
+                    default=str(AUDIT_PIPELINE_ROOT / "golden_pairs"))
+    ap.add_argument("--abs-pairs", default=str(AUDIT_PIPELINE_ROOT / "abs_pairs"))
     ap.add_argument("--full-ft", action="store_true", help="A3 容量臂：不注 LoRA，整网放训")
     ap.add_argument("--lr-full", type=float, default=1e-5, help="全量微调 backbone 学习率")
     ap.add_argument("--init-from", default=None, help="从 ckpt 初始化 LoRA 权重（如 m5_lora/ckpt_ep1.pt）")
@@ -474,7 +477,7 @@ def main() -> int:
     print(f"device={device} torch={torch.__version__} seed={args.seed}", flush=True)
 
     # 元数据与对（与 m4 同口径；X 特征不用，只为 fps/metas 顺序与过滤语义）
-    fps, _X, metas = load_photos(args.m3, "D:/PhotoDB/dataset/photos_dataset.db",
+    fps, _X, metas = load_photos(args.m3, str(PHOTOS_DB),
                                  "dinov3_vits16_f32_518_v1+clhe2.0ycc1.0")
     meta_by_fp = dict(zip(fps, metas))
     missing = [fp for fp in fps if not os.path.isfile(os.path.join(args.cache, f"{fp}.png"))]
@@ -598,7 +601,7 @@ def main() -> int:
     cv_of = None
     if args.head in CV_HEADS:
         print("加载 CV 网格（cvfuse 头）...", flush=True)
-        cv_of = load_cv_grids("D:/PhotoDB/dataset/photos_dataset.db", fps)
+        cv_of = load_cv_grids(str(PHOTOS_DB), fps)
         print(f"CV 网格 {len(cv_of)} 张 × [{CV_CHANNELS},1024]", flush=True)
 
     out = Path(args.out)

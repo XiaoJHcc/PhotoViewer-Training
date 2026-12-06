@@ -14,12 +14,12 @@ horizon_cv.py — CV 地平线检测（纯 numpy/PIL/scipy，无 cv2）+ EXIF �
   - 置信度 = 峰权占比（纹理/枝叶各向同性 → 平坦；长直线 → 尖峰）。
 
 产出：
-  - audit/out/horizon/cv_horizon.csv（fingerprint, cv_tilt_deg, conf, n_edge）
+  - AUDIT_PIPELINE_ROOT/horizon/cv_horizon.csv（fingerprint, cv_tilt_deg, conf, n_edge）
   - 交叉验证报告：已校准机型上 cv_tilt vs EXIF roll（mod 90 折回）残差统计。
 
-用法（仓根 D:/Git/PhotoViewer）：
+用法（仓根下）：
     Tools/.venv/Scripts/python.exe Training/audit/horizon_cv.py \
-        --sample 2000 --out Training/audit/out/horizon/cv_horizon.csv
+        --sample 2000 --out AUDIT_PIPELINE_ROOT/horizon/cv_horizon.csv
     # 只跑考卷成员：
     Tools/.venv/Scripts/python.exe Training/audit/horizon_cv.py --exam-only
 """
@@ -28,15 +28,20 @@ from __future__ import annotations
 import argparse
 import csv
 import sqlite3
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-DB = "file:D:/PhotoDB/dataset/photos_dataset.db?mode=ro"
-RENDER = Path("D:/PhotoDB/dataset/render518")
-EXAM_KEY = Path("D:/PhotoDB/dataset/golden_exam/golden_exam_key.csv")
-ACCEL = Path("D:/PhotoDB/dataset/accel_export.csv")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CACHE_ROOT, PHOTOS_DB  # noqa: E402
+
+DB = f"file:{Path(PHOTOS_DB).as_posix()}?mode=ro"
+RENDER = CACHE_ROOT / "render518"
+EXAM_KEY = ANNOTATION_ROOT / "golden_exam/golden_exam_key.csv"
+ACCEL = CACHE_ROOT / "accel_export.csv"
 
 BINS_DEG = 0.05
 HALF = 45.0
@@ -86,7 +91,7 @@ def cv_tilt(png: Path, w: int, h: int) -> tuple[float, float, int] | None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="Training/audit/out/horizon/cv_horizon.csv")
+    ap.add_argument("--out", default=str(AUDIT_PIPELINE_ROOT / "horizon/cv_horizon.csv"))
     ap.add_argument("--sample", type=int, default=0, help="全库随机抽样 N 张（不含考卷成员也跑）")
     ap.add_argument("--exam-only", action="store_true")
     ap.add_argument("--seed", type=int, default=7)

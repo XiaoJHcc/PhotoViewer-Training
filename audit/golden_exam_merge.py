@@ -1,22 +1,26 @@
 """
 golden_exam_merge.py — 合并金标准考试集：批1（48 团 G，全 test）+ 批2 test 团（25 团 H）+ 批3 test 团（40 团 I，读回后并入）
 
-产出 D:/PhotoDB/dataset/golden_exam/：
+产出 ANNOTATION_ROOT/golden_exam/：
   golden_exam_key.csv       合并真值键（gid,anon,fingerprint,event,…,rating,batch,cos,lat_q）
   golden_exam_readback.tsv  合并用户标星明细（golden_star_readback 格式）
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_exam_merge.py
 """
 from __future__ import annotations
 
 import csv
+import sys
 from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT  # noqa: E402
 
-GC = Path("D:/PhotoDB/dataset/golden_clusters")
-GS1 = Path("D:/PhotoDB/dataset/golden_star")
-GS2 = Path("D:/PhotoDB/dataset/golden_star2")
-GS3 = Path("D:/PhotoDB/dataset/golden_star3")
-OUT = Path("D:/PhotoDB/dataset/golden_exam")
+GC = ANNOTATION_ROOT / "golden_clusters"
+GS1 = ANNOTATION_ROOT / "golden_star"
+GS2 = ANNOTATION_ROOT / "golden_star2"
+GS3 = ANNOTATION_ROOT / "golden_star3"
+OUT = ANNOTATION_ROOT / "golden_exam"
 
 
 def read_tsv(p: Path):

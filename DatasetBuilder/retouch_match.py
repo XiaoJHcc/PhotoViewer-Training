@@ -4,7 +4,7 @@
 扫各事件文件夹下的 OUT-JPG* 目录（ACR 精修导出件，命名 = 原片名 + "@JPG" 后缀），
 按 **文件名（剥 @JPG）+ 事件** 匹配库内直出原片指纹。
 
-产出（--out 目录，默认 D:/PhotoDB/dataset）：
+产出（--out 目录，默认 ANNOTATION_ROOT）：
   - retouched.txt   平铺安全子集（跨事件无同名），兼容 DatasetBuilder manifest 的 retouchedList
   - collisions.txt  跨事件同名但事件域内可唯一确指的记录（由 --apply 事件域落库，不进 retouched.txt）
   - unmatched.txt   仍未命中的 OUT-JPG 文件（手动补清单）
@@ -18,7 +18,8 @@
 精修像素是 OOD 绝不入模——本脚本只产出"是否精修"顶层标记（plan-3-0 §0.4 / §1 决策 13）。
 
 用法:
-    python Training/DatasetBuilder/retouch_match.py [--db ...] [--out ...] [--apply]
+    python Training/DatasetBuilder/retouch_match.py --event-root <事件根目录> [--event-root ...] \
+        [--db ...] [--out ...] [--apply]
 """
 
 from __future__ import annotations
@@ -26,13 +27,17 @@ from __future__ import annotations
 import argparse
 import re
 import sqlite3
+import sys
 from collections import defaultdict
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, PHOTOS_DB  # noqa: E402
 
 # 事件目录 → 库内 event_label。目录命名规则 = eventLabel + 根后缀（" P2" / " NAS"）。
 P2_SUFFIX = " P2"
 NAS_SUFFIX = " NAS"
-EVENT_ROOTS = [Path("F:/照片2026-P2"), Path("F:/照片-已备份NAS"), Path("F:/照片2025-P2")]
 
 # 精修产出目录的发现规则（2025 批新命名形态见 ingest_survey_2025-08-05.md）：
 # 前缀 OUT-JPG / OUTJPG / JPG-，或文件夹内容含 @JPG 导出件（如"三叠泉9""黑神话"）。
@@ -57,8 +62,10 @@ EXPORT_SUFFIX = re.compile(r"@JPG(_\d+)?$", re.IGNORECASE)
 
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="精修回溯匹配：OUT-JPG 文件名 → 库内原片 is_retouched")
-    ap.add_argument("--db", default="D:/PhotoDB/dataset/photos_dataset.db")
-    ap.add_argument("--out", default="D:/PhotoDB/dataset", help="retouched/unmatched/collisions 输出目录")
+    ap.add_argument("--event-root", dest="event_roots", action="append", type=Path, required=True,
+                    help="事件根目录，可重复指定")
+    ap.add_argument("--db", default=str(PHOTOS_DB))
+    ap.add_argument("--out", default=str(ANNOTATION_ROOT), help="retouched/unmatched/collisions 输出目录")
     ap.add_argument("--apply", action="store_true", help="把匹配结果写库（事件域；缺省只产清单不写库）")
     return ap.parse_args()
 
@@ -69,7 +76,7 @@ def main() -> int:
 
     # 1) 发现全部精修产出目录并解析事件标签
     targets: list[tuple[Path, str]] = []  # (out_dir, event_label)
-    for root in EVENT_ROOTS:
+    for root in args.event_roots:
         for event_dir in sorted(p for p in root.iterdir() if p.is_dir()):
             for sub in sorted(p for p in event_dir.iterdir() if p.is_dir()):
                 if any(k in sub.name.upper() for k in SKIP_DIR_KW):

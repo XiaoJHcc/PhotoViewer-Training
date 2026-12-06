@@ -43,7 +43,8 @@ internal static class TechnicalExport
                 throw new ArgumentException("需要 --dump-technical <来源JSON> --output <目录>；--patches 与 --model-file 必须同时提供；并发须大于0；预览长边不得为负。");
             if (!cv && !patches && !renders && preview == 0)
                 throw new ArgumentException("--no-cv 时至少要请求一种其它输出。");
-            return ExportAsync(sources, output, concurrency, patches, renders, model, preview, cv).GetAwaiter().GetResult();
+            return ExportAsync(PhotoDbPaths.Expand(sources), PhotoDbPaths.Expand(output), concurrency, patches, renders,
+                model == null ? null : PhotoDbPaths.Expand(model), preview, cv).GetAwaiter().GetResult();
         }
         catch (Exception exception)
         {
@@ -73,6 +74,7 @@ internal static class TechnicalExport
         byte[] sourceBytes = File.ReadAllBytes(sourcesPath);
         var sources = JsonSerializer.Deserialize<Source[]>(sourceBytes)
             ?? throw new InvalidDataException("技术来源清单为空。");
+        sources = sources.Select(source => source with { Path = PhotoDbPaths.ResolveSource(source.Path) }).ToArray();
         if (sources.Length == 0 || sources.Select(source => source.Fingerprint).Distinct().Count() != sources.Length)
             throw new InvalidDataException("技术来源清单为空或指纹重复。");
         foreach (var source in sources)
@@ -213,8 +215,9 @@ internal static class TechnicalExport
     {
         using var document = JsonDocument.Parse(File.ReadAllBytes(recordPath));
         var record = document.RootElement;
+        string? recordedSource = record.GetProperty("source_path").GetString();
         if (record.GetProperty("fingerprint").GetString() != source.Fingerprint || record.GetProperty("source_sha256").GetString() != sourceHash
-            || record.GetProperty("source_path").GetString() != Path.GetFullPath(source.Path))
+            || recordedSource == null || PhotoDbPaths.ResolveSource(recordedSource) != Path.GetFullPath(source.Path))
             throw new InvalidDataException($"缓存来源漂移: {source.Path}");
         var files = new List<(string Suffix, string Key)>();
         if (cv)

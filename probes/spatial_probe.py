@@ -21,7 +21,7 @@ split**，换成"保留空间结构"的头，能不能显著超过池化基线�
        （乐观上界，供解读用）。
 
 用法：
-    Training/.venv/Scripts/python.exe Training/probes/spatial_probe.py --db D:/PhotoDB/dataset/photos_dataset.db
+    Training/.venv/Scripts/python.exe Training/probes/spatial_probe.py --db <PhotoDB 库路径>
 """
 from __future__ import annotations
 
@@ -33,6 +33,10 @@ from pathlib import Path
 import numpy as np
 
 import feature_probe as fprobe
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import PHOTOS_DB, PROBES_PIPELINE_ROOT  # noqa: E402
 
 # 主口径组合：与 feature_probe.py 参数列表默认值的第一项完全一致（其 verbose 主报告用的就是这组）。
 GAP_MINUTES = 10.0
@@ -353,8 +357,8 @@ def main() -> int:
     构图层 Δ=1 对集合，然后跑 A/B/C/D 四个头，打印对照表并写 markdown 结论。
     """
     ap = argparse.ArgumentParser(description="DINOv3 空间感知头判别实验（spatial_probe）")
-    ap.add_argument("--db", default="D:/PhotoDB/dataset/photos_dataset.db")
-    ap.add_argument("--out", default="Training/probes/out")
+    ap.add_argument("--db", default=str(PHOTOS_DB))
+    ap.add_argument("--out", default=str(PROBES_PIPELINE_ROOT / "out"))
     args = ap.parse_args()
 
     if not Path(args.db).exists():

@@ -8,28 +8,33 @@ horizon_eval.py — 水平度信号考卷评估（EXIF 横滚 × CV 地平线 ×
   cv_rel   : |CV 倾斜角偏离组内共识|
 
 产出：
-  1. audit/out/horizon/scores_lvl.csv（exif_abs 单信号，可喂 golden_exam_eval.py）
+  1. AUDIT_PIPELINE_ROOT/horizon/scores_lvl.csv（exif_abs 单信号，可喂 golden_exam_eval.py）
   2. 考卷判定组：四变体 × 系综对照 四层剖面；按 Δerr 分层；按用户确信度 × 极相似带分层；
   3. 组合规则扫描（Δerr≥θ 改选最平）；
   4. golden_pairs：『更平者胜』胜率分桶（exif_abs / cv_abs）。
 
-用法（仓根 D:/Git/PhotoViewer）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/horizon_eval.py \
-        --scores-ens Training/train/out/m8_best/scores_ens.csv \
-        --cv Training/audit/out/horizon/cv_horizon.csv
+        --scores-ens TRAIN_PIPELINE_ROOT/m8_best/scores_ens.csv \
+        --cv AUDIT_PIPELINE_ROOT/horizon/cv_horizon.csv
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
-EXAM_DIR = Path("D:/PhotoDB/dataset/golden_exam")
-PAIRS = Path("Training/audit/out/golden_pairs/pairs_train.csv")
-OUT_DIR = Path("Training/audit/out/horizon")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CACHE_ROOT  # noqa: E402
+
+EXAM_DIR = ANNOTATION_ROOT / "golden_exam"
+PAIRS = AUDIT_PIPELINE_ROOT / "golden_pairs/pairs_train.csv"
+OUT_DIR = AUDIT_PIPELINE_ROOT / "horizon"
 SIGNALS = ["exif_abs", "exif_rel", "cv_abs", "cv_rel"]
 
 
@@ -106,7 +111,7 @@ def fmt(p):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--accel", default="D:/PhotoDB/dataset/accel_export.csv")
+    ap.add_argument("--accel", default=str(CACHE_ROOT / "accel_export.csv"))
     ap.add_argument("--exam", default=str(EXAM_DIR))
     ap.add_argument("--pairs", default=str(PAIRS))
     ap.add_argument("--cv", default=None, help="horizon_cv.py 产出的 cv_horizon.csv")

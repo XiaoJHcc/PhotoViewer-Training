@@ -2,7 +2,7 @@
 golden_star_export.py — 金标准盲选集导出 v2（标星工作流：单文件夹 + 剥旧星级 + 读回最高星）
 
 背景：用户日常习惯直接给照片标星（0-5），不适应 A/B/C 答卷。改为：
-  - 全部 166 张（48 团 × ≤6）平铺进**一个文件夹** `D:/PhotoDB/dataset/golden_star/`，
+  - 全部 166 张（48 团 × ≤6）平铺进**一个文件夹** `ANNOTATION_ROOT/golden_star/`，
     文件名 `G###_X.ext`（G###=团号，X=匿名位）——团号公开（任务就是团内选），
     原始身份与原始星级不可见；
   - **剥旧星级**：原文件内嵌 XMP `xmp:Rating`（元素/属性两形态，单字符 0-5），
@@ -12,7 +12,7 @@ golden_star_export.py — 金标准盲选集导出 v2（标星工作流：单文
 
 输出后清理 golden_clusters/G### 图像子目录（防用户在带旧星的副本上误标），key.csv 保留。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_star_export.py
 """
 from __future__ import annotations
@@ -26,10 +26,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # Training/
 sys.path.insert(0, str(ROOT / "train"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT  # noqa: E402
 from render_cache import DB_DEFAULT, MANIFEST_DEFAULT, load_roots, resolve_photos  # noqa: E402
 
-GC_DIR = Path("D:/PhotoDB/dataset/golden_clusters")
-STAR_DIR = Path("D:/PhotoDB/dataset/golden_star")
+GC_DIR = ANNOTATION_ROOT / "golden_clusters"
+STAR_DIR = ANNOTATION_ROOT / "golden_star"
 KEY = GC_DIR / "golden_clusters_key.csv"
 
 PAT_ELEM = re.compile(rb"(<xmp:Rating>)[-0-9]+(</xmp:Rating>)")

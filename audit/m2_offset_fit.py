@@ -23,7 +23,7 @@ GATE（全排序口径）：
     m2_offset_report.md  报告（g 曲线 / b_seg 表 / GATE 结果 / 事件偏移地图 / 残差诊断）
     latent_scores.csv    全库 9418 行：fingerprint,event,seg_id,cluster_id,rating,g,b_seg,score
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/m2_offset_fit.py
 """
 from __future__ import annotations
@@ -36,13 +36,16 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, PHOTOS_DB  # noqa: E402
 
-DB_DEFAULT = "D:/PhotoDB/dataset/photos_dataset.db"
-CLUSTERS_DEFAULT = "D:/Git/PhotoViewer/Training/audit/out/clusters/clusters.csv"
-POOL_KEY_DEFAULT = "D:/PhotoDB/dataset/m2_pool_key.csv"
-POOL_TSV_DEFAULT = "D:/PhotoDB/dataset/m2_pool_ratings.tsv"
-ABS_KEY_DEFAULT = "D:/PhotoDB/dataset/abs_set_key.csv"
-ABS_TSV_DEFAULT = "D:/PhotoDB/dataset/abs_set_ratings.tsv"
+DB_DEFAULT = str(PHOTOS_DB)
+CLUSTERS_DEFAULT = str(AUDIT_PIPELINE_ROOT / "clusters/clusters.csv")
+POOL_KEY_DEFAULT = str(ANNOTATION_ROOT / "m2_pool_key.csv")
+POOL_TSV_DEFAULT = str(ANNOTATION_ROOT / "m2_pool_ratings.tsv")
+ABS_KEY_DEFAULT = str(ANNOTATION_ROOT / "abs_set_key.csv")
+ABS_TSV_DEFAULT = str(ANNOTATION_ROOT / "abs_set_ratings.tsv")
 
 W_NORMAL, W_LOW, W_CAP, W_RET = 1.0, 0.3, 0.5, 0.2
 W_D1_DEFAULT = 0.5              # Δ=1 锚点对权重因子（方向常是整数舍入噪声，降权不学噪声）
@@ -57,7 +60,7 @@ SEED = 0
 
 def load_library(clusters_path: str, db_path: str):
     rows = list(csv.DictReader(open(clusters_path, encoding="utf-8-sig")))
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(db_path).as_posix()}?mode=ro", uri=True)
     try:
         ret = {fp: int(v or 0) for fp, v in conn.execute(
             "SELECT fingerprint, COALESCE(is_retouched,0) FROM photos")}
@@ -279,7 +282,7 @@ def main() -> int:
     ap.add_argument("--pool-tsv", default=POOL_TSV_DEFAULT)
     ap.add_argument("--abs-key", default=ABS_KEY_DEFAULT)
     ap.add_argument("--abs-tsv", default=ABS_TSV_DEFAULT)
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "out" / "m2_offset"))
+    ap.add_argument("--out", default=str(AUDIT_PIPELINE_ROOT / "m2_offset"))
     ap.add_argument("--w-d1", type=float, default=W_D1_DEFAULT,
                     help="Δ=1 锚点对权重因子（默认 0.5；1.0 = 不降权对照）")
     ap.add_argument("--exclude-events", default="",

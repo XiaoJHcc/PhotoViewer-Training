@@ -1,7 +1,7 @@
 # 监督资产与认知地基 Supervision
 
 > 认知链第二、三环：**先验登记**（§0.2）与**监督/评测资产清册**（§1 起）。上游真源为 [HUMAN.md](HUMAN.md)；实测数字唯一真源在 [KNOWLEDGE.md](KNOWLEDGE.md)；历史探索弯路与已归档负向试错见 [archive/historical-trials.md](archive/historical-trials.md)。
-> 每集写清四件事：**定位与协议 / 规模与位置 / 核心产出与用法 / 关联脚本**。协议按实际执行语义直接描述，数字只留定性结论与指针，实写账目统一归 KNOWLEDGE。
+> 每集写清四件事：**定位与协议 / 规模与位置 / 核心产出与用法 / 关联脚本**。协议按实际执行语义直接描述，数字只留定性结论与指针，实写账目统一归 KNOWLEDGE。资产位置以本机资产根 `PHOTODB_ROOT` 为基准（分类契约 → [../data/README.md](../data/README.md)）。
 
 ## 0. 标注机制落地与核心先验
 
@@ -51,12 +51,12 @@
 ## 2. 跨事件盲评横评三池与派生资产（628 张独立照片 / 479 锚）
 
 - **定位与协议**：三池同人、同一盲评工作流，采用排序制——水平相近同档、高档恒优于低档，允许并列；星级只表组内先后，**仅序可比、不是绝对星等数值尺**，且各段所用量程不同。
-- **`abs_set`（200 张 = 160 HIF + 40 JPG）**：11 事件（每事件 ≥8）× 73/120 段 × 旧 3/4/5★ = 108/53/39，抹星中性名 `P0001–P0200` 全量程盲评；读回 `0★48/1★49/2★50/3★33/4★14/5★6`。位置 `D:\PhotoDB\dataset\abs_set\`。
-- **`m2_pool`（205 件 = 183 代表 + 22 重复件）**：大团顶 64 / ≥3★ 孤立 52 / 低端孤立 30（低权）/ 异常段顶 37；读回 `0★41/1★50/2★40/3★37/4★26/5★11`。位置 `D:\PhotoDB\dataset\m2_pool\`。
-- **`m2_pool_ext`（274 件 = 245 锚 + 29 重复件）**：13 个新事件、段覆盖 188/226；读回 `0/1/2/3/4/5★ = 42/38/58/41/52/43`；与主池合并为 479 锚。位置 `D:\PhotoDB\dataset\m2_pool_ext\`。
-- **产出① 分会话横评对**：`audit/out/abs_pairs_v2_sessions_20260924/`，train/val/test = `26,165 / 1,181 / 2,613` 对，独立照片 `443 / 69 / 116` 张；同指纹复测合并为星级区间，仅区间严格分离才出对，不跨会话拼接。
-- **产出② M2 段级偏移潜分拟合（479 锚）与 `derived` 弱教师对**：拟合入口 `audit/m2_offset_fit.py`（产物 `audit/out/m2_offset_full/` 与反泄漏版 `m2_offset_full_clean/`）；弱教师对由 `audit/m3_pair_gen.py --derived-splits` 生成，v2 train `34,693` 对。人工盲评派生对与潜分派生对是两条链路，不得混称。
-- **核心产出与用法**：跨场排序尺、段级归一化、派生供料。**对数不构成监督多样性**，独立照片数才构成（数字 → KNOWLEDGE §1/§2）。*注：仓外 `D:\PhotoDB\dataset\abs_pairs_label.csv`（108 对初版草案，winner 全空）为未完成废稿，勿误用。*
+- **`abs_set`（200 张 = 160 HIF + 40 JPG）**：11 事件（每事件 ≥8）× 73/120 段 × 旧 3/4/5★ = 108/53/39，抹星中性名 `P0001–P0200` 全量程盲评；读回 `0★48/1★49/2★50/3★33/4★14/5★6`。位置 `derived/annotations/abs_set/`。
+- **`m2_pool`（205 件 = 183 代表 + 22 重复件）**：大团顶 64 / ≥3★ 孤立 52 / 低端孤立 30（低权）/ 异常段顶 37；读回 `0★41/1★50/2★40/3★37/4★26/5★11`。位置 `derived/annotations/m2_pool/`。
+- **`m2_pool_ext`（274 件 = 245 锚 + 29 重复件）**：13 个新事件、段覆盖 188/226；读回 `0/1/2/3/4/5★ = 42/38/58/41/52/43`；与主池合并为 479 锚。位置 `derived/annotations/m2_pool_ext/`。
+- **产出① 分会话横评对**：`derived/pipeline/audit/abs_pairs_v2_sessions_20260924/`，train/val/test = `26,165 / 1,181 / 2,613` 对，独立照片 `443 / 69 / 116` 张；同指纹复测合并为星级区间，仅区间严格分离才出对，不跨会话拼接。
+- **产出② M2 段级偏移潜分拟合（479 锚）与 `derived` 弱教师对**：拟合入口 `audit/m2_offset_fit.py`（产物 `derived/pipeline/audit/m2_offset_full/` 与反泄漏版 `m2_offset_full_clean/`）；弱教师对由 `audit/m3_pair_gen.py --derived-splits` 生成，v2 train `34,693` 对。人工盲评派生对与潜分派生对是两条链路，不得混称。
+- **核心产出与用法**：跨场排序尺、段级归一化、派生供料。**对数不构成监督多样性**，独立照片数才构成（数字 → KNOWLEDGE §1/§2）。*注：`derived/annotations/abs_pairs_label.csv`（108 对初版草案，winner 全空）为未完成废稿，勿误用。*
 - **关联脚本**：`audit/abs_set_sampler.py`、`audit/m2_pool_builder.py`、`audit/m2_pool_builder_ext.py`、`audit/abs_pair_gen.py`、`audit/m2_offset_fit.py`。
 
 ## 3. golden 团内盲选三批与同卷复测（338 团 + 73 团复测）
@@ -64,7 +64,7 @@
 - **定位与协议**：整团匿名同卷，用户按日常习惯直接标星；星只表组内排序，最高星即团顶，并列即 tie。批2 起携带**星差确信度**（`0:3` 很确定、`0:1` 不太确定）；`0:0` = 无法排序（同样烂 / 真一样 / 无可比性），`3:3` = 同好（多为本该分属两个团的团顶）。
 - **批1 `golden_star`（48 团 166 张）**：test 三事件，`Δ≥2` 真胜负 30 / `Δ=1` 10 / 同星 8；读回 `win 41 / tie 4 / tie0 3`。
 - **批2 `golden_star2`（100 团 328 张）**：exam 25 团（极相似带 `cos≥0.96` 优先）+ train 75 团，极相似带 36/100；读回 `win 76 / tie 9 / tie0 15`；产出确信度加权干净对 **325 对**（`gap1×0.5 = 186` / `gap2×1.0 = 99` / `gap≥3×1.5 = 40`，同星剔 130）。
-- **批3 `golden_star3`（190 团 657 张）**：exam 40 团（全落 test 事件）+ train 150 团；读回 `win 168 / tie 12 / tie0 10`；产出 **701 对**，与批2 合计 **1,026 对**（`audit/out/golden_pairs/pairs_train_b3.csv`）。
+- **批3 `golden_star3`（190 团 657 张）**：exam 40 团（全落 test 事件）+ train 150 团；读回 `win 168 / tie 12 / tie0 10`；产出 **701 对**，与批2 合计 **1,026 对**（`derived/pipeline/audit/golden_pairs/pairs_train_b3.csv`）。
 - **同卷复测 `golden_retest`（73 团 224 张）**：重洗编号与匿名位（`R###`）防记忆锚定，54 双决胜组、跳过 19 组；实测人类单轮团内冠军一致率与前二一致率，用于量化人工标注自身的时间噪声（读数 → KNOWLEDGE §1）。
 - **核心产出与用法**：考卷扩至 **113 团 94 判定组**并**永久不入训**；1,026 对训练侧干净对；v2 train 事件内盲评异星对 974 对作诊断；组内顺序颠倒率单列评价（`audit/golden_order_eval.py`）。
 - **关联脚本**：`audit/golden_batch2_sampler.py`、`audit/golden_batch3_sampler.py`、`audit/golden_pair_gen.py`、`audit/golden_retest_eval.py`。

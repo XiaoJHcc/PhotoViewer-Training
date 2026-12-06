@@ -14,7 +14,7 @@ golden_batch3_sampler.py — 金标准第三批：考卷加密极相似带 + 训
   - train 侧极相似带占比上限 40% → 50%（本批目的即加密极相似带）；
   - 命名 I###（G=批1 / H=批2），readback PAT_NAME 已扩展 [GHIR]。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_batch3_sampler.py
 """
 from __future__ import annotations
@@ -32,15 +32,18 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent          # Training/
 sys.path.insert(0, str(ROOT / "train"))
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "audit"))
+from photodb_paths import (ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CONFIG_ROOT,  # noqa: E402
+                            expand_path, resolve_source_path)
 from render_cache import DB_DEFAULT, resolve_photos  # noqa: E402
 from golden_star_export import strip_rating  # noqa: E402
 
-MANIFESTS = ["D:/PhotoDB/dataset/manifest.2026-07-19.json",
-             "D:/PhotoDB/dataset/manifest.2025-pending.json"]
-OUT_DIR = Path("D:/PhotoDB/dataset/golden_star3")
-USED_KEYS = [Path("D:/PhotoDB/dataset/golden_clusters/golden_clusters_key.csv"),
-             Path("D:/PhotoDB/dataset/golden_star2/golden_batch2_key.csv")]
+MANIFESTS = [str(CONFIG_ROOT / "manifest.2026-07-19.json"),
+             str(CONFIG_ROOT / "manifest.2025-pending.json")]
+OUT_DIR = ANNOTATION_ROOT / "golden_star3"
+USED_KEYS = [ANNOTATION_ROOT / "golden_clusters/golden_clusters_key.csv",
+             ANNOTATION_ROOT / "golden_star2/golden_batch2_key.csv"]
 SEED = 20260827
 
 COS_HI = 0.96                    # 极相似带（考卷带内加密目标）
@@ -59,7 +62,8 @@ def load_roots_jsonc(path):
     m = json.loads(txt)
     roots: dict[str | None, list[str]] = {}
     for f in m["folders"]:
-        roots.setdefault(f.get("eventLabel"), []).append(f["path"])
+        roots.setdefault(f.get("eventLabel"), []).append(
+            str(resolve_source_path(expand_path(f["path"]))))
     return roots
 
 
@@ -72,7 +76,7 @@ def merged_roots():
 
 
 def main() -> int:
-    split = json.load(open(ROOT / "audit" / "out" / "m3_pairs" / "split.json", encoding="utf-8"))
+    split = json.load(open(AUDIT_PIPELINE_ROOT / "m3_pairs" / "split.json", encoding="utf-8"))
     ev_split = {ev: s for s, evs in split.items() for ev in evs}
 
     used = set()
@@ -80,11 +84,11 @@ def main() -> int:
         for r in csv.DictReader(open(p, encoding="utf-8-sig")):
             used.add(r["fingerprint"])
 
-    rows = list(csv.DictReader(open(ROOT / "audit" / "out" / "clusters" / "clusters.csv",
+    rows = list(csv.DictReader(open(AUDIT_PIPELINE_ROOT / "clusters" / "clusters.csv",
                                     encoding="utf-8-sig")))
     # 潜分（旧事件可用；新事件 NaN → 分层走团顶星级带 fallback）
     lat = {}
-    for r in csv.DictReader(open(ROOT / "audit" / "out" / "m3_pairs" / "photos.csv",
+    for r in csv.DictReader(open(AUDIT_PIPELINE_ROOT / "m3_pairs" / "photos.csv",
                                  encoding="utf-8-sig")):
         try:
             lat[r["fingerprint"]] = float(r["abs_score"])
@@ -92,7 +96,7 @@ def main() -> int:
             lat[r["fingerprint"]] = float("nan")
     all_lat = np.array(sorted(v for v in lat.values() if v == v))
 
-    conn = sqlite3.connect(f"file:{DB_DEFAULT}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(DB_DEFAULT).as_posix()}?mode=ro", uri=True)
     try:
         cls = {fp: np.frombuffer(b, dtype="<f4") for fp, b in conn.execute(
             "SELECT fingerprint, cls_vector FROM photo_features WHERE model_id=?",

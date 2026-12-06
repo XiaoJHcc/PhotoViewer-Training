@@ -12,7 +12,7 @@
 
 Stage 1 与 Stage 2 使用同一个可微 `diff_soft_slot_v2_batch` 抽取 198 维视图，`B=0` 时前向数学全等，
 因此两阶段差异只来自 `layer[10..11]` 的 LoRA 短步微调。资源纪律：只把两个 `45 MB` 的模长数组
-读入内存，双镜像方向缓存经 `NpyRowReader` 从 `C:/Temp/photoviewer_train_cache/mid_l8_tmp`
+读入内存，双镜像方向缓存经 `NpyRowReader` 从 `TEMP_ROOT/mid_l8_tmp`
 顺序按需读取；禁止 mmap、禁止 `open_memmap`、禁止多进程，`finally` 中彻底删除临时目录。
 严禁触碰 val 与 test。
 """
@@ -40,6 +40,8 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CACHE_ROOT, PHOTOS_DB, TEMP_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import binary_ranking, digest, write_json
 from golden_label_check import pair_rows, read_groups
@@ -59,10 +61,10 @@ from scene_comparator import segments_of, similar_edges
 from within_scene_audit import capture_seconds
 
 DEFAULT_MODEL_DIR = Path.home() / ".cache/modelscope/hub/models/facebook/dinov3-vits16-pretrain-lvd1689m"
-DEFAULT_MID = Path("D:/PhotoDB/dataset/native-mid-l8-v1-train-20261127")
-DEFAULT_FOUNDATION = Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
-DEFAULT_OUT = ROOT / "train/out/iter6d_lpft_lora_20261128"
-TMP_DIR = Path("C:/Temp/photoviewer_train_cache/mid_l8_tmp")
+DEFAULT_MID = CACHE_ROOT / "native-mid-l8-v1-train-20261127"
+DEFAULT_FOUNDATION = CACHE_ROOT / "native-foundation-v1-train-20261125"
+DEFAULT_OUT = TRAIN_PIPELINE_ROOT / "iter6d_lpft_lora_20261128"
+TMP_DIR = TEMP_ROOT / "mid_l8_tmp"
 
 PREFIX_TOKENS = 5  # 1 CLS + 4 register tokens
 SPLIT_LAYER = 9
@@ -1070,17 +1072,17 @@ def main() -> int:
     parser.add_argument("--mid", type=Path, default=DEFAULT_MID)
     parser.add_argument("--foundation", type=Path, default=DEFAULT_FOUNDATION)
     parser.add_argument(
-        "--packed-cv", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/packed_cv_train.npz"
+        "--packed-cv", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/packed_cv_train.npz"
     )
     parser.add_argument(
         "--iter3-branch-cache",
         type=Path,
-        default=ROOT / "train/out/iter3_tournament_and_fusion_20261125/branch_cache.npz",
+        default=TRAIN_PIPELINE_ROOT / "iter3_tournament_and_fusion_20261125/branch_cache.npz",
     )
-    parser.add_argument("--iter4-dir", type=Path, default=ROOT / "train/out/iter4_1_bokeh_deconfound_20261126")
+    parser.add_argument("--iter4-dir", type=Path, default=TRAIN_PIPELINE_ROOT / "iter4_1_bokeh_deconfound_20261126")
     parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--steps-stage1", type=int, default=STAGE1_STEPS)
     parser.add_argument("--steps-stage2", type=int, default=STAGE2_STEPS)
@@ -1123,11 +1125,11 @@ def main() -> int:
 
         # ---- v2 train 14 事件元数据（严禁触碰 val/test）
         inputs = SimpleNamespace(
-            photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
+            photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
             split_json=ROOT / "data/split-v2-20260924.json",
-            features=ROOT / "train/out/recovery_work/corrected_features.npz",
-            local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-            global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv",
+            features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+            local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+            global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv",
         )
         metadata, fps_all, features, _ = rb.load_inputs(inputs)
         tiers_all = np.array([min(int(metadata[fp]["rating_raw"]), 3) for fp in fps_all])
@@ -1289,7 +1291,7 @@ def main() -> int:
         times_map = capture_seconds(args.db)
         times_tr = np.array([times_map[fp] for fp in train_fps], dtype=np.float64)
         win_l, win_r, _ = build_within_segment_window_pairs(seg_tr, times_tr, dino_tr, tiers_tr, window_radius=10)
-        conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+        conn = sqlite3.connect(f"file:{Path(args.db).as_posix()}?mode=ro", uri=True)
         ret_map = dict(conn.execute("SELECT fingerprint, COALESCE(is_retouched, 0) FROM photos").fetchall())
         conn.close()
         retouched_tr = np.array([int(ret_map.get(fp, 0)) for fp in train_fps], dtype=np.int32)
@@ -1551,7 +1553,7 @@ def main() -> int:
         win_ev = event_tr[win_pos]
 
         abs_pairs_tr = load_train_abs_pairs(
-            ROOT / "audit/out/abs_pairs_v2_sessions_20260924/pairs_train.csv", pos_of_fp
+            AUDIT_PIPELINE_ROOT / "abs_pairs_v2_sessions_20260924/pairs_train.csv", pos_of_fp
         )
         retouched_events = [ev for ev in train_events if np.any(retouched_tr[event_tr == ev] == 1)]
 

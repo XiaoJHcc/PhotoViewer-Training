@@ -10,9 +10,9 @@ cv_sharpness_eval.py — 清晰度（cv_grid edge_width_p20）全局选择规则
 另含逐格配对投票变体（2026-08-05 补）：公共支撑格内逐格比较边宽，Copeland 计票
 （对每个对手，格级胜率 = 更锐格占比；组内取累计胜率最高者）——比全局均值更贴近
 "区块对齐"思想，但仍无学习到的空间权重。平面 3（drag_width 抖动）同法另测。
-用法（仓根 D:/Git/PhotoViewer）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/cv_sharpness_eval.py \
-        --scores-ens Training/train/out/m8_best/scores_ens.csv
+        --scores-ens TRAIN_PIPELINE_ROOT/m8_best/scores_ens.csv
 """
 from __future__ import annotations
 
@@ -25,10 +25,12 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from photodb_paths import ANNOTATION_ROOT, CACHE_ROOT, PHOTOS_DB  # noqa: E402
 from horizon_eval import load_accel, load_exam, level_err, profile, fmt  # noqa: E402
 
-DB = "file:D:/PhotoDB/dataset/photos_dataset.db?mode=ro"
-EXAM_DIR = Path("D:/PhotoDB/dataset/golden_exam")
+DB = f"file:{Path(PHOTOS_DB).as_posix()}?mode=ro"
+EXAM_DIR = ANNOTATION_ROOT / "golden_exam"
 
 
 def main() -> int:
@@ -46,7 +48,7 @@ def main() -> int:
         d = np.frombuffer(r[0], dtype="<f4")
         return d[plane * 1024:(plane + 1) * 1024] if d.size == 7168 else None
 
-    accel = load_accel("D:/PhotoDB/dataset/accel_export.csv")
+    accel = load_accel(CACHE_ROOT / "accel_export.csv")
     decided = load_exam(Path(args.exam))
     ens = ({r["fingerprint"]: float(r["score"]) for r in
             csv.DictReader(open(args.scores_ens, encoding="utf-8-sig"))}

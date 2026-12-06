@@ -25,6 +25,8 @@ from torch.utils.data import DataLoader, Dataset
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, CACHE_ROOT  # noqa: E402
 from evaluation_protocol import digest, write_json
 
 DEFAULT_MODEL_DIR = Path.home() / ".cache/modelscope/hub/models/facebook/dinov3-vits16-pretrain-lvd1689m"
@@ -263,9 +265,9 @@ class PreviewFoundationDataset(Dataset):
 def main() -> int:
     """按原生网格桶批量前向提取 DINOv3-S patch/CLS 与几何姿态特征并落盘。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sources", type=Path, default=ROOT / "audit/out/zero_shot_20261111/train_sources.json")
-    parser.add_argument("--previews", type=Path, default=Path("D:/PhotoDB/dataset/preview1024-display-plane-v3-train-20261111"))
-    parser.add_argument("--accel", type=Path, default=Path("D:/PhotoDB/dataset/accel_export.csv"))
+    parser.add_argument("--sources", type=Path, default=AUDIT_PIPELINE_ROOT / "zero_shot_20261111/train_sources.json")
+    parser.add_argument("--previews", type=Path, default=CACHE_ROOT / "preview1024-display-plane-v3-train-20261111")
+    parser.add_argument("--accel", type=Path, default=CACHE_ROOT / "accel_export.csv")
     parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
     parser.add_argument("--long-edge", type=int, default=576)
     parser.add_argument("--batch", type=int, default=48)

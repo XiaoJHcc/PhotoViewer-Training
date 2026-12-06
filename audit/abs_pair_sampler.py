@@ -14,12 +14,12 @@ abs_pair_sampler.py — M1 §1.5 绝对性探针：跨段候选对采样器（Pl
 
 路径还原：source_rel_path 是库内相对路径。按"事件过滤 + 后缀匹配"还原——候选根 =
 manifest folders[] 中 eventLabel 等于该照片 event_label 的文件夹（旧批 20240212
-event_label 为 ''，根 = D:/PhotoDB/20240212）；拼不出再回退全量根。已验证该口径
+event_label 为 ''，根 = SOURCE_ROOT/20240212）；拼不出再回退全量根。已验证该口径
 9418/9418 命中且事件内无歧义（跨事件存在同名文件，不过滤会误配）。
 可查看文件选择：formats 含 jpg 且同目录存在同基名 .JPG → 标注用 JPG 路径（好打开）；
 否则用代表文件原路径（HIF/ARW 由用户查看器读）。
 
-产出（写 D:/PhotoDB/dataset/）：
+产出（写 ANNOTATION_ROOT/）：
     abs_pairs_label.csv — 用户标注用：pair_id,stratum,photo_a,photo_b,winner
         （winner 留空；只含绝对路径，无 rating/无事件名——盲标；头部 # 注释写标注规则；
         stratum 只给 a/b/c/d 大类，不泄露星级构型）
@@ -31,7 +31,7 @@ event_label 为 ''，根 = D:/PhotoDB/20240212）；拼不出再回退全量根�
 与 data_audit.py 同一约定），gap=10min 全局按 capture_time 升序切；不同事件天然落
 在不同段，故 a/b/d 跨事件即满足"不同日或不同段"。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/abs_pair_sampler.py
 """
 from __future__ import annotations
@@ -51,12 +51,15 @@ from pathlib import Path
 # 复用 feature_probe 的段切分（与 data_audit.py 同一约定）
 _ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT / "Training" / "probes"))
+sys.path.insert(0, str(_ROOT / "Training"))
+from photodb_paths import (ANNOTATION_ROOT, CONFIG_ROOT, PHOTOS_DB, SOURCE_ROOT,  # noqa: E402
+                            expand_path, resolve_source_path)
 from feature_probe import split_segments  # noqa: E402
 
-DB_DEFAULT = "D:/PhotoDB/dataset/photos_dataset.db"
-MANIFEST_DEFAULT = "D:/PhotoDB/dataset/manifest.2026-07-19.json"
-OUT_DIR_DEFAULT = "D:/PhotoDB/dataset"
-OLD_BATCH_ROOT = "D:/PhotoDB/20240212"   # 旧批 20240212 快速模式入库根
+DB_DEFAULT = str(PHOTOS_DB)
+MANIFEST_DEFAULT = str(CONFIG_ROOT / "manifest.2026-07-19.json")
+OUT_DIR_DEFAULT = str(ANNOTATION_ROOT)
+OLD_BATCH_ROOT = str(SOURCE_ROOT / "20240212")   # 旧批 20240212 快速模式入库根
 OLD_BATCH_TAG = "20240212"               # key CSV 里 '' 事件的可读标记
 SEED = 42
 GAP_MIN = 10.0                           # 段切分 gap（分钟），与探针主口径一致
@@ -101,7 +104,7 @@ class Pair:
 
 def load_photos(db_path: str) -> list[Photo]:
     """读 photos 全量行（只读）。capture_time 解析失败的剔除（打印计数）。"""
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)   # 显式只读
+    conn = sqlite3.connect(f"file:{Path(db_path).as_posix()}?mode=ro", uri=True)   # 显式只读
     try:
         rows = conn.execute(
             "SELECT fingerprint, filename_noext, capture_time, rating, "
@@ -143,9 +146,11 @@ class Resolver:
         with open(manifest_path, encoding="utf-8") as f:
             mf = json.load(f)
         self.ev_roots: dict[str, list[str]] = defaultdict(list)
+        self.all_roots: list[str] = []
         for folder in mf["folders"]:
-            self.ev_roots[folder["eventLabel"]].append(folder["path"])
-        self.all_roots = [folder["path"] for folder in mf["folders"]]
+            root = str(resolve_source_path(expand_path(folder["path"])))
+            self.ev_roots[folder["eventLabel"]].append(root)
+            self.all_roots.append(root)
         self.n_resolved = 0
         self.n_jpg_preferred = 0
         self.n_fallback = 0

@@ -26,6 +26,8 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 import scene_comparator as sc
 from evaluation_protocol import digest, write_json
@@ -326,17 +328,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--patches", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--descriptors", type=Path, help="复用既有 descriptors.npz，跳过 train 提取")
     parser.add_argument("--control", choices=("none", "random", "truth"), default="none")
     parser.add_argument("--open-val", action="store_true")
     cli = parser.parse_args()
     threadpool_limits(2)
-    inputs = argparse.Namespace(photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
-        split_json=ROOT / "data/split-v2-20260924.json", features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv")
-    formal = ROOT / "train/out/rating_baseline_20261014_balanced"
+    inputs = argparse.Namespace(photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
+        split_json=ROOT / "data/split-v2-20260924.json", features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv")
+    formal = TRAIN_PIPELINE_ROOT / "rating_baseline_20261014_balanced"
     metadata, fingerprints, features, _ = rb.load_inputs(inputs)
     identity = json.loads((cli.patches / "identity.json").read_text(encoding="utf-8"))
     complete = json.loads((cli.patches / "complete.json").read_text(encoding="utf-8"))

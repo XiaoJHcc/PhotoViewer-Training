@@ -26,7 +26,9 @@ from torch.utils.data import DataLoader, Dataset
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from photodb_paths import AUDIT_PIPELINE_ROOT, CACHE_ROOT  # noqa: E402
 from evaluation_protocol import digest, write_json
 from extract_native_foundation import MEAN, STD, sha256_bytes, target_dino_size
 
@@ -204,12 +206,12 @@ def check_finite(path: Path, rows_per_chunk: int = 256, require_positive: bool =
 def main() -> int:
     """校验输入身份与顺序，先过 16 图一致性闸，再按网格桶全量提取双镜像第 8 层隐状态并落盘。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sources", type=Path, default=ROOT / "audit/out/zero_shot_20261111/train_sources.json")
+    parser.add_argument("--sources", type=Path, default=AUDIT_PIPELINE_ROOT / "zero_shot_20261111/train_sources.json")
     parser.add_argument(
-        "--previews", type=Path, default=Path("D:/PhotoDB/dataset/preview1024-display-plane-v3-train-20261111")
+        "--previews", type=Path, default=CACHE_ROOT / "preview1024-display-plane-v3-train-20261111"
     )
     parser.add_argument(
-        "--ref-foundation", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
+        "--ref-foundation", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125"
     )
     parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
     parser.add_argument("--split-layer", type=int, default=9, help="冻结 0..split-layer-1 层，余下留待微调")
@@ -217,7 +219,7 @@ def main() -> int:
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--limit", type=int, default=0, help="仅用于小样本冒烟核验；0 表示全量")
-    parser.add_argument("--out", type=Path, default=Path("D:/PhotoDB/dataset/native-mid-l8-v1-train-20261127"))
+    parser.add_argument("--out", type=Path, default=CACHE_ROOT / "native-mid-l8-v1-train-20261127")
     args = parser.parse_args()
 
     if args.long_edge % PATCH_SIZE != 0 or args.long_edge < 256:

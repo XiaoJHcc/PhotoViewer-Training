@@ -17,7 +17,7 @@ m2_pool_builder.py — M2 标注池生成（plan-3-2 §6 v1.0 决策 3：相似�
 抹星与验证沿用 abs_set_sampler（等长字节替换 xmp:Rating→0 + 残留 grep 校验，两形式）；
 副本命名 C0001..C####（shuffle 后编号，不泄露角色/事件/星级）；不复制 .xmp sidecar。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/m2_pool_builder.py
     （--scan 追加 dotnet scan-only 验证；--seed/--out 可改默认）
 """
@@ -35,14 +35,16 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT / "Training" / "audit"))
+sys.path.insert(0, str(_ROOT / "Training"))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, CONFIG_ROOT, PHOTOS_DB  # noqa: E402
 from abs_set_sampler import (  # noqa: E402
     OLD_BATCH_TAG, Resolver, load_photos, scrub_file,
 )
 
-CLUSTERS_DEFAULT = "D:/Git/PhotoViewer/Training/audit/out/clusters/clusters.csv"
-ABS_KEY_DEFAULT = "D:/PhotoDB/dataset/abs_set_key.csv"
-MANIFEST_DEFAULT = "D:/PhotoDB/dataset/manifest.2026-07-19.json"
-OUT_DIR_DEFAULT = "D:/PhotoDB/dataset"
+CLUSTERS_DEFAULT = str(AUDIT_PIPELINE_ROOT / "clusters/clusters.csv")
+ABS_KEY_DEFAULT = str(ANNOTATION_ROOT / "abs_set_key.csv")
+MANIFEST_DEFAULT = str(CONFIG_ROOT / "manifest.2026-07-19.json")
+OUT_DIR_DEFAULT = str(ANNOTATION_ROOT)
 POOL_SUBDIR = "m2_pool"
 KEY_CSV_NAME = "m2_pool_key.csv"
 SEED = 7
@@ -172,7 +174,7 @@ def copy_and_scrub(picks: dict[str, tuple[str, str]], dups: list[str],
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="M2 标注池生成（plan-3-2 §6 v1.0 决策 3）")
-    ap.add_argument("--db", default="D:/PhotoDB/dataset/photos_dataset.db")
+    ap.add_argument("--db", default=str(PHOTOS_DB))
     ap.add_argument("--clusters", default=CLUSTERS_DEFAULT)
     ap.add_argument("--abs-key", default=ABS_KEY_DEFAULT)
     ap.add_argument("--manifest", default=MANIFEST_DEFAULT)

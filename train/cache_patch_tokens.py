@@ -25,6 +25,8 @@ from transformers import AutoModel
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, CACHE_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 from evaluation_protocol import digest
 
 TOKENS, DIMENSION, SIZE = 1024, 384, 518
@@ -85,11 +87,11 @@ def comparable_identity(plan: dict) -> dict:
 def main() -> int:
     """核验输入身份与产品一致性后按批提取 patch 网格，记录全部哈希，支持续跑。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--photos", type=Path, default=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv")
-    parser.add_argument("--features", type=Path, default=ROOT / "train/out/recovery_work/corrected_features.npz")
-    parser.add_argument("--render-dir", type=Path, default=Path("D:/PhotoDB/dataset/render518-display-plane-v3"))
+    parser.add_argument("--photos", type=Path, default=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv")
+    parser.add_argument("--features", type=Path, default=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz")
+    parser.add_argument("--render-dir", type=Path, default=CACHE_ROOT / "render518-display-plane-v3")
     parser.add_argument("--technical", type=Path,
-        default=Path("D:/PhotoDB/dataset/technical-display-plane-v3-sample-20261026-final"))
+        default=CACHE_ROOT / "technical-display-plane-v3-sample-20261026-final")
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--splits", nargs="+", default=["train", "val"])

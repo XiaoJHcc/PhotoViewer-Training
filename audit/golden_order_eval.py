@@ -12,12 +12,12 @@ golden_order_eval.py — 组内"顺序颠倒"错误率：排序正确性的成�
 只算**组内**（硬可比域）；组间无硬性比对依据（用户 2026-08-30 直觉，与宪法 §0.3 一致），
 跨组/跨段排序正确性由台阶①（derived Δ≥2 对）与台阶③（团顶召回）承担，不在本脚本。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_order_eval.py
-      --readback D:/PhotoDB/dataset/golden_star3/golden_star_readback.tsv
-      --key D:/PhotoDB/dataset/golden_star3/golden_batch3_key.csv
-      --scores fw1ep3=Training/train/out/m5_cvfuse_hz20_fw1/scores_ep3.csv
-               ens=Training/train/out/m8_best/scores_ens.csv
+      --readback ANNOTATION_ROOT/golden_star3/golden_star_readback.tsv
+      --key ANNOTATION_ROOT/golden_star3/golden_batch3_key.csv
+      --scores fw1ep3=TRAIN_PIPELINE_ROOT/m5_cvfuse_hz20_fw1/scores_ep3.csv
+               ens=TRAIN_PIPELINE_ROOT/m8_best/scores_ens.csv
 """
 from __future__ import annotations
 

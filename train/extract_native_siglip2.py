@@ -31,6 +31,8 @@ from transformers.utils import logging as transformers_logging
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, CACHE_ROOT, MODEL_ROOT  # noqa: E402
 from evaluation_protocol import digest, write_json
 
 TIERS = (256, 864)
@@ -260,23 +262,23 @@ def main() -> int:
     parser.add_argument(
         "--sources",
         type=Path,
-        default=ROOT / "audit/out/zero_shot_20261111/train_sources.json",
+        default=AUDIT_PIPELINE_ROOT / "zero_shot_20261111/train_sources.json",
     )
     parser.add_argument(
         "--previews",
         type=Path,
-        default=Path("D:/PhotoDB/dataset/preview1024-display-plane-v3-train-20261111"),
+        default=CACHE_ROOT / "preview1024-display-plane-v3-train-20261111",
     )
     parser.add_argument(
         "--ref-foundation",
         type=Path,
-        default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125"),
+        default=CACHE_ROOT / "native-foundation-v1-train-20261125",
         help="用于逐元素核验指纹顺序的既有原生底座缓存",
     )
     parser.add_argument(
         "--model-dir",
         type=Path,
-        default=Path("D:/PhotoDB/dataset/models/siglip2-so400m-patch16-naflex"),
+        default=MODEL_ROOT / "siglip2-so400m-patch16-naflex",
     )
     parser.add_argument("--batch", type=int, default=24, help="每批图片数（每图正反 2 视图）")
     parser.add_argument("--view-chunk", type=int, default=48, help="单次前向的视图数（控制显存峰值）")
@@ -285,7 +287,7 @@ def main() -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("D:/PhotoDB/dataset/native-siglip2-so400m-v1-train-20261128"),
+        default=CACHE_ROOT / "native-siglip2-so400m-v1-train-20261128",
     )
     args = parser.parse_args()
 

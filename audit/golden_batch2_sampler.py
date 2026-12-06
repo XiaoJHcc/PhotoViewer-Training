@@ -11,11 +11,11 @@ golden_batch2_sampler.py — 金标准第二批：train 训练团 + test 扩考�
   - 候选 = clusters.csv 中未被首批使用的团（按 key 排除）；成员 ≤6（团顶 + 居中度分散抽样）；
   - 分层：TEST = 极相似带优先（cos≥0.96）→ 好片带（潜分全库分位 ≥0.67）补满；
     TRAIN = 潜分带配额 顶35/中25/底15，各带内极相似团优先 ≤40%；段顶 3、事件比例软帽；
-  - 平铺单文件夹 `D:/PhotoDB/dataset/golden_star2/`（`H###_X.ext`，与首批 G### 区分），
+  - 平铺单文件夹 `ANNOTATION_ROOT/golden_star2/`（`H###_X.ext`，与首批 G### 区分），
     内嵌 xmp:Rating 逐字节剥 0（复用 golden_star_export.strip_rating）；
   - key 记录 event/split/band/cos——读回后 test 团入考试、train 团入训练对，自动分流。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_batch2_sampler.py
 """
 from __future__ import annotations
@@ -34,12 +34,14 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent          # Training/
 sys.path.insert(0, str(ROOT / "train"))
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "audit"))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT  # noqa: E402
 from render_cache import DB_DEFAULT, MANIFEST_DEFAULT, load_roots, resolve_photos  # noqa: E402
 from golden_star_export import strip_rating  # noqa: E402
 
-OUT_DIR = Path("D:/PhotoDB/dataset/golden_star2")
-BATCH1_KEY = Path("D:/PhotoDB/dataset/golden_clusters/golden_clusters_key.csv")
+OUT_DIR = ANNOTATION_ROOT / "golden_star2"
+BATCH1_KEY = ANNOTATION_ROOT / "golden_clusters/golden_clusters_key.csv"
 SEED = 20260729
 
 COS_HI = 0.96                    # 极相似带（首批 cos≥0.98 判定组仅 2，加密此带）
@@ -52,20 +54,20 @@ PER_SEG_CAP = 3
 
 
 def main() -> int:
-    split = json.load(open(ROOT / "audit" / "out" / "m3_pairs" / "split.json", encoding="utf-8"))
+    split = json.load(open(AUDIT_PIPELINE_ROOT / "m3_pairs" / "split.json", encoding="utf-8"))
     ev_split = {ev: s for s, evs in split.items() for ev in evs}
 
     used = {r["fingerprint"]
             for r in csv.DictReader(open(BATCH1_KEY, encoding="utf-8-sig"))}
 
-    rows = list(csv.DictReader(open(ROOT / "audit" / "out" / "clusters" / "clusters.csv",
+    rows = list(csv.DictReader(open(AUDIT_PIPELINE_ROOT / "clusters" / "clusters.csv",
                                     encoding="utf-8-sig")))
     lat = {r["fingerprint"]: float(r["abs_score"])
-           for r in csv.DictReader(open(ROOT / "audit" / "out" / "m3_pairs" / "photos.csv",
+           for r in csv.DictReader(open(AUDIT_PIPELINE_ROOT / "m3_pairs" / "photos.csv",
                                         encoding="utf-8-sig"))}
     all_lat = np.array(sorted(lat.values()))
 
-    conn = sqlite3.connect(f"file:{DB_DEFAULT}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(DB_DEFAULT).as_posix()}?mode=ro", uri=True)
     try:
         cls = {fp: np.frombuffer(b, dtype="<f4") for fp, b in conn.execute(
             "SELECT fingerprint, cls_vector FROM photo_features WHERE model_id=?",

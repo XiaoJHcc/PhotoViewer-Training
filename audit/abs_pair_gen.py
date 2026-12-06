@@ -10,10 +10,10 @@ abs_pair_gen.py — 盲评绝对标签 → 第五监督源训练/考卷对（A1 
   - split 按事件（split.json）：对两端同 split 才保留（train 对进训练，test/val 对作考卷）；
   - 高分段（两端 ≥3★）对是台阶③监督稀薄区的直接补强。
 
-输出 audit/out/abs_pairs/：pairs_{train,val,test}.csv（schema 与 m3 对齐，ptype=abs，
+输出 AUDIT_PIPELINE_ROOT/abs_pairs/：pairs_{train,val,test}.csv（schema 与 m3 对齐，ptype=abs，
 cos/cv_dist/s_gap=nan）+ abs_pairs_report.md。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     Tools/.venv/Scripts/python.exe Training/audit/abs_pair_gen.py
 """
 from __future__ import annotations
@@ -21,14 +21,17 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import sys
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # Training/
-DS = Path("D:/PhotoDB/dataset")
-M3 = ROOT / "audit" / "out" / "m3_pairs"
-OUT = ROOT / "audit" / "out" / "abs_pairs"
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT  # noqa: E402
+DS = ANNOTATION_ROOT
+M3 = AUDIT_PIPELINE_ROOT / "m3_pairs"
+OUT = AUDIT_PIPELINE_ROOT / "abs_pairs"
 
 SETS = [
     ("abs", DS / "abs_set_key.csv", DS / "abs_set_ratings.tsv"),
@@ -51,7 +54,7 @@ def load_set(key_path: Path, tsv_path: Path):
         if k is None:
             raise ValueError(f"标注文件含未知名称: {name}")
         ev = k["event_label"]
-        # 旧批（D:/PhotoDB/20240212）在 photos.csv/split.json 中事件名为空串
+        # 旧批（SOURCE_ROOT/20240212）在 photos.csv/split.json 中事件名为空串
         if ev == "20240212":
             ev = ""
         fingerprint = k["fingerprint"]

@@ -35,6 +35,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, PHOTOS_DB, PROBES_PIPELINE_ROOT  # noqa: E402
 from feature_probe import l2_normalize, _make_clf, probe_accuracy   # noqa: E402
 
 MODELS = {
@@ -66,7 +69,7 @@ def load_abs_labels(key_path: str, ratings_path: str):
 
 def load_cls_views(db_path: str, fingerprints: list[str]) -> dict[str, dict[str, np.ndarray]]:
     """四个模型 × 每个指纹的 CLS（L2 归一化）。缺任何一路的指纹直接剔除并报数。"""
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(db_path).as_posix()}?mode=ro", uri=True)
     try:
         feats: dict[str, dict[str, np.ndarray]] = {}
         q = ("SELECT fingerprint, model_id, cls_vector FROM photo_features "
@@ -186,10 +189,10 @@ def label_structure(new: np.ndarray, old: np.ndarray, events: np.ndarray,
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--db", default="D:/PhotoDB/dataset/photos_dataset.db")
-    ap.add_argument("--key", default="D:/PhotoDB/dataset/abs_set_key.csv")
-    ap.add_argument("--ratings", default="D:/PhotoDB/dataset/abs_set_ratings.tsv")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "out_abs"))
+    ap.add_argument("--db", default=str(PHOTOS_DB))
+    ap.add_argument("--key", default=str(ANNOTATION_ROOT / "abs_set_key.csv"))
+    ap.add_argument("--ratings", default=str(ANNOTATION_ROOT / "abs_set_ratings.tsv"))
+    ap.add_argument("--out", default=str(PROBES_PIPELINE_ROOT / "out_abs"))
     ap.add_argument("--clf", default="linear", choices=["linear", "mlp"],
                     help="读出头：linear=全局线性方向（主口径）；mlp=非线性头（检验'方向非线性可救'）")
     ap.add_argument("--views", default=",".join(MODELS.keys()),

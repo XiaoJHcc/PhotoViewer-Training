@@ -10,9 +10,9 @@ golden_cluster_eval.py — 金标准团内盲选读回 + 三级判读（台阶�
   3. **感知渠道对照**：CV 网格锐度统计（零训练）预测胜者 vs 用户盲选——若显著高于
      超分模型，证明连拍差异是 DINO@518 看不见的像素级信息，CV 融合是台阶② 的必要通路。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_cluster_eval.py \
-        --scores ens=Training/train/out/m8/scores_ens.csv
+        --scores ens=TRAIN_PIPELINE_ROOT/m8/scores_ens.csv
 """
 from __future__ import annotations
 
@@ -27,10 +27,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent          # Training/
 import sys
 sys.path.insert(0, str(ROOT / "probes"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, PHOTOS_DB  # noqa: E402
 from feature_probe import CV_IDX_EDGE_WIDTH_P20, CV_PLANE_LEN, CV_SCALAR_COUNT  # noqa: E402
 
-GC_DIR = Path("D:/PhotoDB/dataset/golden_clusters")
-DB_DEFAULT = "D:/PhotoDB/dataset/photos_dataset.db"
+GC_DIR = ANNOTATION_ROOT / "golden_clusters"
+DB_DEFAULT = str(PHOTOS_DB)
 
 
 def load_answers(path: Path):
@@ -47,7 +49,7 @@ def load_answers(path: Path):
 
 def cv_sharp_scores(db: str, fps: list[str]):
     """CV 网格锐度平面（edge_width_p20，越小越锐）的 nanmean 取负 = "越锐越好"分。"""
-    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
     out = {}
     try:
         for fp, blob in conn.execute(

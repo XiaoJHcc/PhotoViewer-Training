@@ -22,7 +22,9 @@ from threadpoolctl import threadpool_limits
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "audit"))
+from photodb_paths import AUDIT_PIPELINE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import binary_ranking, write_json
 
@@ -116,7 +118,7 @@ def band_accuracy(scores, tiers, threshold, dino, segment_key, members):
 
 def capture_seconds(database):
     """只读数据集库拍摄时间（秒，含亚秒）。"""
-    connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True)
+    connection = sqlite3.connect(f"file:{Path(database).as_posix()}?mode=ro", uri=True)
     result = dict()
     for fingerprint, stamp, subsecond in connection.execute("select fingerprint, capture_time, capture_subsec from photos"):
         fraction = float("0." + str(subsecond)) if subsecond not in (None, "") and str(subsecond).isdigit() else 0.0
@@ -127,13 +129,13 @@ def capture_seconds(database):
 def main() -> int:
     """计算四类定位诊断并写出 report.json。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    inputs = argparse.Namespace(photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
-        split_json=ROOT / "data/split-v2-20260924.json", features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv")
+    inputs = argparse.Namespace(photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
+        split_json=ROOT / "data/split-v2-20260924.json", features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv")
     metadata, fingerprints, features, _ = rb.load_inputs(inputs)
     ratings = np.array([int(metadata[fp]["rating_raw"]) for fp in fingerprints])
     tiers = np.minimum(ratings, 3)

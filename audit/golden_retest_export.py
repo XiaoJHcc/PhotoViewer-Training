@@ -8,11 +8,11 @@ golden_retest_export.py — 团内人类线复测卷导出（同卷重标，记�
 防记忆锚定：组号重洗（R### ≠ 原 G/H###）、组内顺序重洗（匿名位与原 A-F 无关）；
 从原始照片重新导出并剥星（不走 golden_star/ 已标副本）。
 
-产出 D:/PhotoDB/dataset/golden_retest/：
+产出 ANNOTATION_ROOT/golden_retest/：
   R###_X.ext 图像 + golden_retest_key.csv（r_gid,r_anon,orig_gid,orig_anon,fingerprint,event）+ README
 复测分析：用户标完后跑 golden_retest_eval.py。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/golden_retest_export.py
 """
 from __future__ import annotations
@@ -26,15 +26,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # Training/
 sys.path.insert(0, str(ROOT / "train"))
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "audit"))
+from photodb_paths import ANNOTATION_ROOT, CONFIG_ROOT  # noqa: E402
 from render_cache import DB_DEFAULT, resolve_photos  # noqa: E402
 from golden_star_export import strip_rating  # noqa: E402
 from golden_batch3_sampler import load_roots_jsonc  # noqa: E402
 
-MANIFESTS = ["D:/PhotoDB/dataset/manifest.2026-07-19.json",
-             "D:/PhotoDB/dataset/manifest.2025-pending.json"]
-EXAM_KEY = Path("D:/PhotoDB/dataset/golden_exam/golden_exam_key.csv")
-OUT_DIR = Path("D:/PhotoDB/dataset/golden_retest")
+MANIFESTS = [str(CONFIG_ROOT / "manifest.2026-07-19.json"),
+             str(CONFIG_ROOT / "manifest.2025-pending.json")]
+EXAM_KEY = ANNOTATION_ROOT / "golden_exam/golden_exam_key.csv"
+OUT_DIR = ANNOTATION_ROOT / "golden_retest"
 SEED = 20260827
 
 

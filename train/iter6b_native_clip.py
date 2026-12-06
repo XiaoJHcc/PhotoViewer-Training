@@ -30,6 +30,8 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, CACHE_ROOT, PHOTOS_DB, TRAIN_PIPELINE_ROOT  # noqa: E402
 from evaluation_protocol import digest, write_json
 from golden_label_check import pair_rows, read_groups
 from iter1_tech_factor import macro_and_ci, paired_event_diff, score_margin_correct
@@ -193,37 +195,37 @@ def main() -> int:
     """执行原生镜像 CLIP 单变量、同段光影评分器与融合嵌套互评。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--foundation", type=Path, default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125")
+        "--foundation", type=Path, default=CACHE_ROOT / "native-foundation-v1-train-20261125"
     )
     parser.add_argument(
         "--native-clip",
         type=Path,
-        default=Path("D:/PhotoDB/dataset/native-clip-vitl14-v1-train-20261127"),
+        default=CACHE_ROOT / "native-clip-vitl14-v1-train-20261127",
     )
     parser.add_argument(
-        "--packed-cv", type=Path, default=ROOT / "train/out/iter1_tech_factor_20261125/packed_cv_train.npz"
+        "--packed-cv", type=Path, default=TRAIN_PIPELINE_ROOT / "iter1_tech_factor_20261125/packed_cv_train.npz"
     )
     parser.add_argument(
         "--iter3-branch-cache",
         type=Path,
-        default=ROOT / "train/out/iter3_tournament_and_fusion_20261125/branch_cache.npz",
+        default=TRAIN_PIPELINE_ROOT / "iter3_tournament_and_fusion_20261125/branch_cache.npz",
     )
     parser.add_argument(
         "--iter4-dir",
         type=Path,
-        default=ROOT / "train/out/iter4_1_bokeh_deconfound_20261126",
+        default=TRAIN_PIPELINE_ROOT / "iter4_1_bokeh_deconfound_20261126",
     )
     parser.add_argument(
         "--iter6a-dir",
         type=Path,
-        default=ROOT / "train/out/iter6a_oos_fusion_20261127",
+        default=TRAIN_PIPELINE_ROOT / "iter6a_oos_fusion_20261127",
     )
-    parser.add_argument("--db", type=Path, default=Path("D:/PhotoDB/dataset/photos_dataset.db"))
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--db", type=Path, default=PHOTOS_DB)
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument(
         "--out",
         type=Path,
-        default=ROOT / "train/out/iter6b_native_clip_20261127",
+        default=TRAIN_PIPELINE_ROOT / "iter6b_native_clip_20261127",
     )
     args = parser.parse_args()
 

@@ -8,18 +8,22 @@ b_seg/score 置 NaN ——派生对的 |Δs| 比较遇 NaN 为 False 自然剔�
 必须有真锚点，宪法"排序进排序出"），window（段内序）/global（事件内序）不受影响。
 待用户按 M2 同法对新事件盲评后，重跑 m2_offset_fit 出正式潜分，本扩展即作废。
 
-用法（仓根 D:/Git/PhotoViewer 下）：
+用法（仓根下）：
     PYTHONUTF8=1 Tools/.venv/Scripts/python.exe Training/audit/m2_latent_ext.py
-然后 m3_pair_gen 加 --latent-clean Training/audit/out/m2_offset_clean/latent_scores_ext.csv
+然后 m3_pair_gen 加 --latent-clean AUDIT_PIPELINE_ROOT/m2_offset_clean/latent_scores_ext.csv
 """
 from __future__ import annotations
 
 import csv
+import sys
 from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT  # noqa: E402
 
-BASE = Path(__file__).resolve().parent / "out" / "m2_offset_clean" / "latent_scores.csv"
-CLUSTERS = Path(__file__).resolve().parent / "out" / "clusters" / "clusters.csv"
-OUT = Path(__file__).resolve().parent / "out" / "m2_offset_clean" / "latent_scores_ext.csv"
+BASE = AUDIT_PIPELINE_ROOT / "m2_offset_clean" / "latent_scores.csv"
+CLUSTERS = AUDIT_PIPELINE_ROOT / "clusters" / "clusters.csv"
+OUT = AUDIT_PIPELINE_ROOT / "m2_offset_clean" / "latent_scores_ext.csv"
 
 
 def main() -> int:

@@ -18,6 +18,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "train"))
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import ANNOTATION_ROOT, AUDIT_PIPELINE_ROOT, TRAIN_PIPELINE_ROOT  # noqa: E402
 import rating_baseline as rb
 from evaluation_protocol import binary_ranking, digest, write_json
 from golden_label_check import pair_rows, read_groups
@@ -78,7 +80,7 @@ def event_zscore(values: np.ndarray, event_of: np.ndarray, indices: np.ndarray) 
 def evaluate_val(args, metadata, fingerprints, event_of, split_of, probabilities, external, names, train_indices,
         train_events) -> dict:
     """融合过闸后只评一次 val：γ 用全部 train 事件按同一规则重选，单图头取正式类别均衡臂全 train 拟合分数。"""
-    formal = ROOT / "train/out/rating_baseline_20261014_balanced/joint_scores.csv"
+    formal = TRAIN_PIPELINE_ROOT / "rating_baseline_20261014_balanced/joint_scores.csv"
     position = dict((fingerprint, index) for index, fingerprint in enumerate(fingerprints))
     val_indices = np.flatnonzero(split_of == "val")
     val_events = sorted(set(event_of[val_indices].tolist()))
@@ -120,14 +122,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scores", type=Path, required=True)
     parser.add_argument("--val-scores", type=Path)
-    parser.add_argument("--dataset", type=Path, default=Path("D:/PhotoDB/dataset"))
+    parser.add_argument("--dataset", type=Path, default=ANNOTATION_ROOT)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--open-val", action="store_true")
     args = parser.parse_args()
-    inputs = argparse.Namespace(photos=ROOT / "audit/out/m3_pairs_v2_20260924b/photos.csv",
-        split_json=ROOT / "data/split-v2-20260924.json", features=ROOT / "train/out/recovery_work/corrected_features.npz",
-        local=ROOT / "train/out/recovery_work/rescored_lora_v2/scores.csv",
-        global_scores=ROOT / "train/out/recovery_work/corrected_rank/clip_scores.csv")
+    inputs = argparse.Namespace(photos=AUDIT_PIPELINE_ROOT / "m3_pairs_v2_20260924b/photos.csv",
+        split_json=ROOT / "data/split-v2-20260924.json", features=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_features.npz",
+        local=TRAIN_PIPELINE_ROOT / "recovery_work/rescored_lora_v2/scores.csv",
+        global_scores=TRAIN_PIPELINE_ROOT / "recovery_work/corrected_rank/clip_scores.csv")
     metadata, fingerprints, features, _ = rb.load_inputs(inputs)
     tiers = np.array([min(int(metadata[fp]["rating_raw"]), 3) for fp in fingerprints])
     event_of = np.array([metadata[fp]["event"] for fp in fingerprints])

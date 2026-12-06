@@ -8,7 +8,7 @@
 2. 等比补边整图视图 v3：原图置于 max(H,W) 正方形画布正中，四周填 CLIP 均值灰 (122, 116, 104)，BICUBIC 缩到 224；
 3. v0..v3 各生成水平像素翻转视图，共 8 视图，纯 fp32 前向，逐单视图先做 L2 归一化。
 
-输出（`D:/PhotoDB/dataset/native-clip-vitl14-v1-train-20261127`）：
+输出（`CACHE_ROOT/native-clip-vitl14-v1-train-20261127`）：
 - `clip_center_sym.f32.npy` [N,768] 中心窗镜像均值；
 - `clip_3crop_sym.f32.npy` [N,768] 三视野 0.25/0.50/0.25 镜像对称均值；
 - `clip_pad_sym.f32.npy` [N,768] 等比补边整图镜像均值；
@@ -33,6 +33,8 @@ from torch.utils.data import DataLoader, Dataset
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "audit"))
+sys.path.insert(0, str(ROOT))
+from photodb_paths import AUDIT_PIPELINE_ROOT, CACHE_ROOT  # noqa: E402
 from evaluation_protocol import digest, write_json
 
 VIEW = 224
@@ -159,14 +161,14 @@ def aggregate_views(views: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, to
 def main() -> int:
     """按 8 视图批推理提取镜像对称 CLIP 特征并落盘。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sources", type=Path, default=ROOT / "audit/out/zero_shot_20261111/train_sources.json")
+    parser.add_argument("--sources", type=Path, default=AUDIT_PIPELINE_ROOT / "zero_shot_20261111/train_sources.json")
     parser.add_argument(
-        "--previews", type=Path, default=Path("D:/PhotoDB/dataset/preview1024-display-plane-v3-train-20261111")
+        "--previews", type=Path, default=CACHE_ROOT / "preview1024-display-plane-v3-train-20261111"
     )
     parser.add_argument(
         "--ref-foundation",
         type=Path,
-        default=Path("D:/PhotoDB/dataset/native-foundation-v1-train-20261125"),
+        default=CACHE_ROOT / "native-foundation-v1-train-20261125",
         help="用于逐元素核验指纹顺序的既有原生底座缓存",
     )
     parser.add_argument("--model-file", type=Path, default=Path.home() / ".cache/clip/ViT-L-14.pt")
@@ -175,7 +177,7 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=0, help="默认 0 单进程顺序读盘，避免 Windows 多进程内存膨胀")
     parser.add_argument("--limit", type=int, default=0, help="仅用于小样本冒烟核验；0 表示全量")
     parser.add_argument(
-        "--out", type=Path, default=Path("D:/PhotoDB/dataset/native-clip-vitl14-v1-train-20261127")
+        "--out", type=Path, default=CACHE_ROOT / "native-clip-vitl14-v1-train-20261127"
     )
     args = parser.parse_args()
 
